@@ -7907,7 +7907,9 @@ async function syncPush(manual){
     }
     setSyncStatus("ok");
     if (applied) renderAll();
-    if (manual) showToast(saved ? "시트에 저장했어요" : "이미 시트와 같아요");
+    if (manual) showToast(stale
+      ? "저장했어요 · 바뀐 내용이 있어 한 번 더 저장할게요"
+      : (saved ? "시트에 저장했어요" : "이미 시트와 같아요"));
     return true;
   }catch(err){
     failed = true;
