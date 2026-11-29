@@ -5391,15 +5391,15 @@ document.getElementById("saveBtn").addEventListener("click", () => {
     if (!f.fromId || !f.toId || f.fromId === f.toId){
       showToast("출금 계좌와 입금 계좌가 같아요", true); return;
     }
-    entry = { d:dateVal, t:timeVal, type:"transfer", fromId:f.fromId, toId:f.toId,
+    entry = { id:newId("e"), d:dateVal, t:timeVal, type:"transfer", fromId:f.fromId, toId:f.toId,
               memo: memoRaw || `${assetName(f.fromId)} → ${assetName(f.toId)}`, amt };
   } else if (cur().assets){
     if (!f.acct){ showToast("결제수단을 골라 주세요", true); return; }
-    entry = { d:dateVal, t:timeVal, type:f.type, cat:f.cat, sub:f.sub || "", acct:f.acct,
+    entry = { id:newId("e"), d:dateVal, t:timeVal, type:f.type, cat:f.cat, sub:f.sub || "", acct:f.acct,
               pay: assetName(f.acct),
               memo: memoRaw || (f.type === "income" ? `${c.k} 입금` : c.k), amt };
   } else {
-    entry = { d:dateVal, t:timeVal, type:f.type, cat:f.cat, sub:f.sub || "", pay:f.acct,
+    entry = { id:newId("e"), d:dateVal, t:timeVal, type:f.type, cat:f.cat, sub:f.sub || "", pay:f.acct,
               memo: memoRaw || (f.type === "income" ? `${c.k} 입금` : c.k), amt };
   }
   cur().data.push(entry);
@@ -6169,6 +6169,7 @@ document.getElementById("adjustSave").addEventListener("click", () => {
   const now = new Date();
   const type = diff > 0 ? "income" : "expense";
   cur().data.push({
+    id: newId("e"),
     d: TODAY_KEY, t: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
     type, cat: ensureAdjustCat(type), sub: "", acct: a.id, pay: a.name,
     memo: "잔액 맞추기", amt: Math.abs(diff)
@@ -6246,6 +6247,7 @@ document.getElementById("prepaySave").addEventListener("click", () => {
   if (!src){ showToast("출금 통장을 골라 주세요", true); return; }
   const now = new Date();
   cur().data.push({
+    id: newId("e"),
     d: TODAY_KEY, t: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
     type: "transfer", fromId: src.id, toId: a.id,
     memo: `즉시결제 · ${a.name}`, amt
@@ -6620,7 +6622,10 @@ function persistLocal(){
 /* 내역·자산·설정을 바꾸면 이곳을 거칩니다. 저장 후 시트가 연결돼 있으면 자동 반영 */
 function saveAll(){
   persistLocal();
-  if (!SYNC.applying) schedulePush();
+  if (!SYNC.applying){
+    localRev += 1;      /* 이 기기 데이터가 바뀐 세대 — 동기화 도중 덮어쓰기 방지에 씁니다 */
+    schedulePush();
+  }
 }
 /* 자산 하나를 화면이 쓰는 모양으로 (예전 저장값도 포함) */
 function hydrateAsset(a){
@@ -6773,6 +6778,13 @@ const SYNC = {
 };
 const syncOn = () => !!(SYNC.url && SYNC.pin);
 
+/* ---------- 이 기기 변경 세대(localRev) ----------
+   saveAll() · markSyncDeleted() 로 이 기기 데이터가 바뀔 때마다 1씩 올라갑니다.
+   시트와 주고받는(load·save) 동안 사용자가 내역을 추가·수정·삭제했는지 알아보는 데 씁니다.
+   그 사이에 바뀌었으면 뒤늦게 끝난 동기화가 옛 스냅샷으로 이 기기를 덮어쓰지 않습니다.
+   (덮어쓰면 방금 적은 내역이 사라지거나 수정이 되돌아갑니다) */
+let localRev = 0;
+
 /* ---------- 지운 행 기억(tombstone) ----------
    내역·자산·장부를 지우면 그 id 를 여기에 남겨 둡니다.
    · 저장 전 병합(mergeRowSet)이 시트 최신본에서 그 id 를 항상 빼므로,
@@ -6793,6 +6805,8 @@ function markSyncDeleted(kind, ids, targetKey){
     const s = id == null ? "" : String(id);
     if (s && arr.indexOf(s) < 0) arr.push(s);
   });
+  /* 지운 것도 이 기기 변경 — 동기화 도중 덮어쓰기 방지에 씁니다 */
+  if (!SYNC.applying) localRev += 1;
   saveSyncConfig();
 }
 /* 지운 행 id 모음 — targetKey 를 주면 그 시트 것만, 없으면 모든 시트 것을 모읍니다 */
@@ -7707,6 +7721,7 @@ function applyMergedBase(merged, sheetSettings){
 
 /* 기본 시트 저장 — 시트 최신 상태와 병합한 뒤 통째로 씁니다 */
 async function pushBaseMerged(t, manual){
+  const revAtStart = localRev;
   const sigNow = sigOf(targetPayload(t));
   /* 이 기기에서 바뀐 게 없고 마지막으로 올린 그대로면 시트를 건드리지 않습니다.
      지운 행이 아직 시트에 남아 있으면(지운 것 기억이 남아 있으면) 그냥 지나가지 않습니다. */
@@ -7755,6 +7770,15 @@ async function pushBaseMerged(t, manual){
     SYNC.err = "";
     saved = true;
   }
+  /* load·save 를 기다리는 사이에 이 기기에서 또 추가·수정·삭제했으면,
+     저장에 쓴 병합본(옛 스냅샷)으로 이 기기를 덮어쓰지 않습니다.
+     병합 기준(base)·서명·지운 것 기억도 그대로 두고, 다음 저장에서 새 변경을 올립니다. */
+  if (localRev !== revAtStart){
+    SYNC.dirty = true;
+    saveSyncConfig();
+    paintSync();
+    return { saved, applied:false, stale:true };
+  }
   const applied = applyMergedBase(merged, saved ? (payload.settings || {}) : (data.settings || {}));
   SYNC.adoptLocal = false;
   const baseT = { key:t.key, ids: baseLedgers().map(l => l.id), link:null };
@@ -7769,6 +7793,7 @@ async function pushBaseMerged(t, manual){
 
 /* 장부 하나의 전용 시트 저장 — 그 시트 최신 상태와 병합한 뒤 씁니다 */
 async function pushLinkMerged(t, manual){
+  const revAtStart = localRev;
   const k = t.link, ledgerId = t.ids[0], l = ledgerById(ledgerId);
   if (!k || !l) return { saved:false, applied:false };
   if (k.mode !== "rw"){
@@ -7821,6 +7846,14 @@ async function pushLinkMerged(t, manual){
     k.err = ""; k.status = "ok"; k.dirty = false;
     saved = true;
   }
+  /* 저장하는 사이에 이 기기에서 또 바뀌었으면 이 장부를 옛 병합본으로 덮어쓰지 않습니다 */
+  if (localRev !== revAtStart){
+    SYNC.dirty = true;
+    k.dirty = true;
+    saveSyncConfig();
+    paintSync();
+    return { saved, applied:false, stale:true };
+  }
   const before = sigOf(buildPayload(null));
   SYNC.applying = true;
   try{
@@ -7852,21 +7885,32 @@ async function syncPush(manual){
   }
   SYNC.busy = true;
   setSyncStatus("syncing");
-  let saved = 0, applied = false, curT = null;
+  const revAtStart = localRev;
+  let saved = 0, applied = false, curT = null, stale = false, failed = false;
   try{
     for (const t of targets){
       curT = t;
       const r = t.link ? await pushLinkMerged(t, manual) : await pushBaseMerged(t, manual);
       if (r && r.saved) saved += 1;
       if (r && r.applied) applied = true;
+      if (r && r.stale) stale = true;
     }
-    SYNC.dirty = false;
-    saveSyncConfig();
+    stale = stale || localRev !== revAtStart;
+    if (stale){
+      /* 저장하는 사이에 이 기기에서 또 추가·수정·삭제함 —
+         지금 상태로 한 번 더 병합 저장이 돌도록 남겨 둡니다 */
+      SYNC.dirty = true;
+      saveSyncConfig();
+    } else {
+      SYNC.dirty = false;
+      saveSyncConfig();
+    }
     setSyncStatus("ok");
     if (applied) renderAll();
     if (manual) showToast(saved ? "시트에 저장했어요" : "이미 시트와 같아요");
     return true;
   }catch(err){
+    failed = true;
     setSyncStatus("error", err.message);
     SYNC.dirty = true;
     if (curT && curT.link){ curT.link.err = err.message; curT.link.status = "error"; }
@@ -7876,6 +7920,7 @@ async function syncPush(manual){
     return false;
   }finally{
     SYNC.busy = false;
+    if (stale && !failed) schedulePush(150);
   }
 }
 
@@ -7895,8 +7940,21 @@ async function syncPull(manual, opts){
   if (SYNC.busy) return false;
   SYNC.busy = true;
   setSyncStatus(manual ? "connecting" : "syncing");
+  let stale = false;
   try{
+    const revBefore = localRev;
     const data = await syncApi("load");
+    /* 불러오는 사이에 사용자가 내역을 추가·수정·삭제함 —
+       시트 스냅샷으로 이 기기를 덮어쓰지 않고, 이 기기 기록을 먼저 병합 저장합니다. */
+    if (localRev !== revBefore){
+      stale = true;
+      SYNC.dirty = true;
+      SYNC.err = "";
+      saveSyncConfig();
+      setSyncStatus("ok");
+      if (manual) showToast("불러오는 동안 바뀐 내용이 있어 앱 기록을 지켰어요 · 시트에 저장할게요");
+      return true;
+    }
     let result = { pendingPush:false };
     SYNC.applying = true;
     try{ result = applyRemote(data, Object.assign({ skipLinked:true }, opts || {})); }
@@ -7926,6 +7984,7 @@ async function syncPull(manual, opts){
     return false;
   }finally{
     SYNC.busy = false;
+    if (stale) schedulePush(120);
   }
 }
 
@@ -7936,8 +7995,20 @@ async function pullLink(ledgerId, manual){
   if (SYNC.busy){ if (manual) showToast("다른 동기화가 진행 중이에요", true); return false; }
   SYNC.busy = true;
   k.status = "syncing"; paintSync();
+  let stale = false;
   try{
+    const revBefore = localRev;
     const data = await syncApi("load", null, k);
+    /* 불러오는 사이에 이 장부의 내역을 추가·수정·삭제함 —
+       시트 스냅샷으로 덮어쓰지 않고 이 기기 기록을 먼저 병합 저장합니다. */
+    if (localRev !== revBefore){
+      stale = true;
+      SYNC.dirty = true;
+      k.dirty = true; k.status = "ok"; k.err = "";
+      saveSyncConfig(); paintSync();
+      if (manual) showToast(`「${l.name}」을 불러오는 동안 바뀐 내용이 있어 앱 기록을 지켰어요 · 시트에 저장할게요`);
+      return true;
+    }
     let result = { ok:false, pendingPush:false };
     SYNC.applying = true;
     try{ result = applyRemoteLedger(data, ledgerId); }
@@ -7967,6 +8038,7 @@ async function pullLink(ledgerId, manual){
     return false;
   }finally{
     SYNC.busy = false;
+    if (stale) schedulePush(120);
   }
 }
 
