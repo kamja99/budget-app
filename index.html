@@ -866,6 +866,8 @@
   .entryDel{
     width:100%;margin-top:9px;padding:12px 0;border-radius:14px;border:1px solid #F3D7DA;background:#fff;
     color:#D63A48;font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.02em;cursor:pointer;
+    /* 확인 문구로 바뀌어도 버튼 높이가 같도록 한 줄로 고정 — 두 번째 탭이 버튼을 빗나가지 않게 */
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .entryDel.armed{background:#FDEEF0;border-color:#E8A3AB;color:#C22F3D}
   .toast{
@@ -4517,6 +4519,12 @@ function deleteLedgerNow(l){
   if (i < 0 || LEDGERS.length <= 1) return;
   const wasActive = state.ledger === l.id;
   const name = l.name;
+  /* 로컬에서 먼저 지워 지운 장부·그 안의 내역·자산 id 를 남겨 둡니다
+     (연결을 끊으면 대상 시트를 알 수 없으니 연결을 지우기 전에 키를 구합니다) */
+  const delKey = syncTargetKeyOf(l.id);
+  markSyncDeleted("ledgers", l.id, delKey);
+  markSyncDeleted("entries", (l.data || []).map(e => e && e.id).filter(Boolean), delKey);
+  markSyncDeleted("assets", (l.assetsList || []).map(a => a && a.id).filter(Boolean), delKey);
   if (linkOf(l.id)){
     delete SYNC.links[l.id];
     delete SYNC.sigs["lg:" + l.id];
@@ -6029,16 +6037,21 @@ document.getElementById("assetDelete").addEventListener("click", () => {
   }
   /* 이 자산으로 적은 내역을 함께 지우고, 자산 목록·설정에서도 빼냅니다 */
   const list = cur().data;
+  const gone = [];
   for (let i = list.length - 1; i >= 0; i--){
     const e = list[i];
     const hit = e.type === "transfer" ? (e.fromId === a.id || e.toId === a.id) : e.acct === a.id;
-    if (hit) list.splice(i, 1);
+    if (hit){ if (e.id) gone.push(e.id); list.splice(i, 1); }
   }
   const ai = cur().assetsList.findIndex(x => x.id === a.id);
   if (ai >= 0) cur().assetsList.splice(ai, 1);
   ASSETS = cur().assetsList;
   if (settings.cardMeta) delete settings.cardMeta[a.id];
   clearCardMetaPending([a.id]);
+  /* 지운 자산·내역 id 를 남겨 두어 시트 최신본에서 되살아나지 않게 합니다 */
+  const tkey = syncTargetKeyOf(cur().id);
+  markSyncDeleted("assets", a.id, tkey);
+  if (gone.length) markSyncDeleted("entries", gone, tkey);
   resetAssetDelete();
   saveAll();
   closeAssetModal();
@@ -6258,9 +6271,36 @@ document.getElementById("assetPrepayBtn").addEventListener("click", () => {
    삭제는 두 번 눌러야 실행됩니다.
    ========================================================= */
 let entryEditing = null;
+let entryEditingLedger = null;   /* 수정 창을 연 장부 — 동기화로 내역 객체가 새로 만들어져도 찾아갈 수 있게 */
 let entryDraft = { type:"expense", cat:null, acct:null, sub:null };
 let entryDeleteArmed = false;
 let entryDeleteTimer = null;
+
+/* 수정 창을 연 내역을 지금 목록에서 다시 찾습니다.
+   시트에서 새로 불러오면(applyRemote) 장부의 내역이 새 객체로 바뀌기 때문에,
+   열어 둔 참조 그대로 splice 하면 아무것도 지우지 못한 채 「삭제했어요」만 뜨고 맙니다.
+   → 같은 id 의 내역을 찾아 그 자리에서 지우고 고칩니다. */
+function liveEntryTarget(){
+  const claim = entryEditing;
+  const id = claim && claim.id;
+  const first = entryEditingLedger ? ledgerById(entryEditingLedger) : null;
+  const order = [];
+  const push = l => { if (l && order.indexOf(l) < 0) order.push(l); };
+  push(first); push(cur());
+  LEDGERS.forEach(push);
+  for (const l of order){
+    const list = l.data || [];
+    if (claim){
+      const i = list.indexOf(claim);
+      if (i >= 0) return { ledger:l, list, i, e:list[i] };
+    }
+    if (id){
+      const i = list.findIndex(x => x && x.id === id);
+      if (i >= 0) return { ledger:l, list, i, e:list[i] };
+    }
+  }
+  return { ledger:first || cur(), list:(first || cur()).data || [], i:-1, e:null };
+}
 
 function syncEntryDateTime(){
   const l = dtLabel(document.getElementById("entryDate").value, document.getElementById("entryTime").value);
@@ -6309,7 +6349,9 @@ function renderEntryForm(){
 
 function openEntryModal(e){
   if (!e) return;
+  if (!e.id) e.id = newId("e");
   entryEditing = e;
+  entryEditingLedger = state.ledger;
   entryDraft = e.type === "transfer"
     ? { type:"transfer", fromId:e.fromId, toId:e.toId }
     : {
@@ -6342,6 +6384,7 @@ function openEntryModal(e){
 function closeEntryModal(){
   document.getElementById("entryModal").hidden = true;
   entryEditing = null;
+  entryEditingLedger = null;
   entryDeleteArmed = false;
   clearTimeout(entryDeleteTimer);
   Overlay.hide("entryModal");
@@ -6362,10 +6405,18 @@ document.getElementById("entryTime").addEventListener("input", syncEntryDateTime
 document.getElementById("entryBackdrop").addEventListener("click", closeEntryModal);
 
 document.getElementById("entrySave").addEventListener("click", () => {
-  const e = entryEditing;
-  if (!e) return;
+  if (!entryEditing) return;
   const amt = Number(document.getElementById("entryAmt").value.replace(/[^\d]/g, ""));
   if (!amt){ document.getElementById("entryAmt").focus(); return; }
+  const tgt = liveEntryTarget();
+  if (!tgt.e){
+    closeEntryModal();
+    renderAll();
+    showToast("이 내역을 찾지 못했어요. 새로 불러왔어요", true);
+    return;
+  }
+  entryEditing = tgt.e;
+  const e = tgt.e;
   const memo = document.getElementById("entryMemo").value.trim();
   e.amt = amt;
   e.d = document.getElementById("entryDate").value || e.d;
@@ -6406,8 +6457,7 @@ document.getElementById("entrySave").addEventListener("click", () => {
 });
 
 document.getElementById("entryDelete").addEventListener("click", () => {
-  const e = entryEditing;
-  if (!e) return;
+  if (!entryEditing) return;
   const btn = document.getElementById("entryDelete");
   if (!entryDeleteArmed){
     entryDeleteArmed = true;
@@ -6421,9 +6471,17 @@ document.getElementById("entryDelete").addEventListener("click", () => {
     }, 4000);
     return;
   }
-  const list = cur().data;
-  const i = list.indexOf(e);
-  if (i >= 0) list.splice(i, 1);
+  /* 동기화로 장부 내역이 새로 만들어졌어도 같은 id 의 내역을 찾아 지웁니다 */
+  const tgt = liveEntryTarget();
+  if (!tgt.e){
+    closeEntryModal();
+    renderAll();
+    showToast("이 내역을 찾지 못했어요. 새로 불러왔어요", true);
+    return;
+  }
+  /* 지운 내역 id 를 남겨 두어 시트 최신본에서 되살아나지 않게 합니다 */
+  markSyncDeleted("entries", tgt.e.id, syncTargetKeyOf(tgt.ledger.id));
+  tgt.list.splice(tgt.i, 1);
   closeEntryModal();
   saveAll();
   renderAll();
@@ -6708,9 +6766,55 @@ const SYNC = {
   links:{},     /* 장부별 전용 시트: 장부 id → {url,pin,mode,remoteId,remoteMeta,...} */
   base:{},      /* 시트별로 마지막에 시트와 맞춘 이 기기의 행 모습 — 저장 전 병합의 기준
                    대상 키(base·lg:장부id) → {ledgers·assets·entries: id→서명, at} */
+  deleted:{},   /* 이 기기에서 지운 행의 id — 대상 키(base·lg:장부id) → {entries·assets·ledgers:[id]}
+                   병합 기준(base)이 아직 없는 기기에서도 지운 행이 시트에서 되살아나지 않게 합니다.
+                   시트에 지운 것이 반영되면 지웁니다. */
   adoptLocal:false   /* 복원 직후처럼 이 기기 기록을 먼저 시트에 올려야 할 때 */
 };
 const syncOn = () => !!(SYNC.url && SYNC.pin);
+
+/* ---------- 지운 행 기억(tombstone) ----------
+   내역·자산·장부를 지우면 그 id 를 여기에 남겨 둡니다.
+   · 저장 전 병합(mergeRowSet)이 시트 최신본에서 그 id 를 항상 빼므로,
+     이 기기가 아직 base(마지막으로 시트와 맞춘 모습)를 모르는 상태에서도 지운 행이 되살아나지 않습니다.
+   · 시트에 반영(저장)되고 나면 지웁니다.
+   · 기기 브라우저(localStorage budget-app:sync)에 남아 앱을 껐다 켜도 이어집니다. */
+const SYNC_DEL_KINDS = ["entries", "assets", "ledgers"];
+function syncTargetKeyOf(ledgerId){
+  return linkOf(ledgerId) ? "lg:" + ledgerId : "base";
+}
+function markSyncDeleted(kind, ids, targetKey){
+  kind = String(kind || "");
+  if (SYNC_DEL_KINDS.indexOf(kind) < 0 || !targetKey) return;
+  if (!SYNC.deleted || typeof SYNC.deleted !== "object") SYNC.deleted = {};
+  const b = SYNC.deleted[targetKey] = SYNC.deleted[targetKey] || {};
+  const arr = b[kind] = Array.isArray(b[kind]) ? b[kind] : [];
+  (Array.isArray(ids) ? ids : [ids]).forEach(id => {
+    const s = id == null ? "" : String(id);
+    if (s && arr.indexOf(s) < 0) arr.push(s);
+  });
+  saveSyncConfig();
+}
+/* 지운 행 id 모음 — targetKey 를 주면 그 시트 것만, 없으면 모든 시트 것을 모읍니다 */
+function pendingDeletedIds(kind, targetKey){
+  const out = new Set();
+  const all = SYNC.deleted || {};
+  const keys = targetKey ? [targetKey] : Object.keys(all);
+  keys.forEach(k => {
+    const b = all[k];
+    if (b && Array.isArray(b[kind])) b[kind].forEach(id => { if (id) out.add(String(id)); });
+  });
+  return out;
+}
+function hasPendingDeletes(t){
+  const b = SYNC.deleted && SYNC.deleted[t && t.key];
+  return !!(b && SYNC_DEL_KINDS.some(k => Array.isArray(b[k]) && b[k].length));
+}
+function clearSyncDeleted(targetKey){
+  if (!SYNC.deleted || !SYNC.deleted[targetKey]) return;
+  delete SYNC.deleted[targetKey];
+  saveSyncConfig();
+}
 
 /* ---------- 장부별 시트 ----------
    · SYNC.url/pin = 기본 시트. 전용 시트를 연결하지 않은 장부는 모두 이 시트로 오갑니다
@@ -6741,6 +6845,7 @@ function saveSyncConfig(){
     localStorage.setItem(SYNC_KEY, JSON.stringify({
       url: SYNC.url, pin: SYNC.pin, lastAt: SYNC.lastAt, dirty: SYNC.dirty,
       sigs: SYNC.sigs || {}, links: SYNC.links || {}, base: SYNC.base || {},
+      deleted: SYNC.deleted || {},
       adoptLocal: !!SYNC.adoptLocal,
       /* 아직 시트에 올리지 못한 cardMeta 변경 — 앱을 꺼다 켜도 남겨 둡니다 */
       metaDirty: CARD_META_DIRTY, metaSeries: CARD_META_SERIES_DIRTY,
@@ -6995,11 +7100,16 @@ function applyRemote(remote, opts){
   let pending = false;
   const remoteLedgers = (Array.isArray(remote.ledgers) && remote.ledgers.length) ? remote.ledgers : null;
   const known = new Set();
+  /* 이 기기에서 지웠는데 아직 시트에 반영하지 못한 행 — 시트에 남아 있어도 다시 넣지 않습니다 */
+  const delLedgers = pendingDeletedIds("ledgers");
+  const delAssets  = pendingDeletedIds("assets");
+  const delEntries = pendingDeletedIds("entries");
 
   if (remoteLedgers){
     remoteLedgers.forEach(r => {
       if (!r || !r.id) return;
       if (skipLinked && linkOf(r.id)) return;
+      if (delLedgers.has(String(r.id))){ known.add(r.id); return; }
       let l = ledgerById(r.id);
       if (!l){
         l = hydrateLedger({ id:r.id, name:r.name || r.id, icon:r.icon || "📒",
@@ -7042,7 +7152,7 @@ function applyRemote(remote, opts){
       if (!l) return;
       const rows = (byLedger[id] || []).map(a => hydrateAsset({
         id:a.id, name:a.name, group:a.group, init:a.init, note:a.note
-      }));
+      })).filter(a => !delAssets.has(String(a.id)));
       if (merge){
         const ids = new Set(rows.map(a => a.id));
         const extra = (l.assetsList || []).filter(a => !ids.has(a.id));
@@ -7063,7 +7173,16 @@ function applyRemote(remote, opts){
     targets.forEach(id => {
       const l = ledgerById(id);
       if (!l) return;
-      const rows = (byLedger[id] || []).map(e => remoteEntryToLocal(e, l));
+      const rows = (byLedger[id] || []).map(e => {
+        const conv = remoteEntryToLocal(e, l);
+        /* id 없는 예전 시트 행은 같은 내용의 이 기기 행 id 를 써서
+           열려 있는 수정 창이 내역을 잃지 않게 합니다 */
+        if (!e.id){
+          const hit = (l.data || []).find(x => entryKeyOf(x) === entryKeyOf(conv));
+          if (hit) conv.id = hit.id;
+        }
+        return conv;
+      }).filter(e => !delEntries.has(String(e.id)));
       if (merge){
         const ids = new Set(rows.map(e => e.id));
         const extra = (l.data || []).filter(e => !ids.has(e.id));
@@ -7224,7 +7343,10 @@ function applyRemoteLedger(remote, localId, opts){
   if (!remoteId) remoteId = localId;
 
   const rAssets = (remote.assets || []).filter(a => (a.ledger || "personal") === remoteId);
-  const assetRows = rAssets.map(a => ({ id:a.id, name:a.name, group:a.group,
+  const delAssets = pendingDeletedIds("assets", "lg:" + localId);
+  const delEntries = pendingDeletedIds("entries", "lg:" + localId);
+  const assetRows = rAssets.filter(a => !delAssets.has(String(a && a.id)))
+                          .map(a => ({ id:a.id, name:a.name, group:a.group,
                                         init:a.init, note:a.note }));
   if (opts.strict){
     /* 시트에 없는 자산(다른 기기에서 지운 자산)은 이 장부에서도 뺍니다.
@@ -7237,7 +7359,7 @@ function applyRemoteLedger(remote, localId, opts){
   }
 
   const rEntries = (remote.entries || []).filter(e => (e.ledger || "personal") === remoteId);
-  const converted = rEntries.map(e => {
+  const converted = rEntries.filter(e => !delEntries.has(String(e && e.id))).map(e => {
     const conv = remoteEntryToLocal(e, l);
     if (!e.id || !String(e.id).trim()){
       const hit = (l.data || []).find(x => entryKeyOf(x) === entryKeyOf(conv));
@@ -7552,6 +7674,9 @@ function mergeRowSet(remoteRows, changes, opts){
       if (opts.keepAll || keepUnsyncedRow(r, inRemote.size)) put(r);
     });
   }
+  /* 이 기기에서 분명히 지운 행은 병합 기준(base)을 모를 때도 항상 뺍니다 —
+     그렇지 않으면 시트 최신본에 남아 있던 지운 내역·자산·장부가 다시 살아납니다. */
+  if (opts.deleted) opts.deleted.forEach(id => rows.delete(id));
   return Array.from(rows.values());
 }
 /* 두 행 목록이 시트에서 같은 모습인지 (id + 내용) */
@@ -7583,8 +7708,10 @@ function applyMergedBase(merged, sheetSettings){
 /* 기본 시트 저장 — 시트 최신 상태와 병합한 뒤 통째로 씁니다 */
 async function pushBaseMerged(t, manual){
   const sigNow = sigOf(targetPayload(t));
-  /* 이 기기에서 바뀐 게 없고 마지막으로 올린 그대로면 시트를 건드리지 않습니다 */
-  if (!manual && sigNow === SYNC.sigs[t.key] && !cardMetaPendingOf(t.ids).any && !hasLocalChanges(t))
+  /* 이 기기에서 바뀐 게 없고 마지막으로 올린 그대로면 시트를 건드리지 않습니다.
+     지운 행이 아직 시트에 남아 있으면(지운 것 기억이 남아 있으면) 그냥 지나가지 않습니다. */
+  if (!manual && sigNow === SYNC.sigs[t.key] && !cardMetaPendingOf(t.ids).any
+      && !hasLocalChanges(t) && !hasPendingDeletes(t))
     return { saved:false, applied:false };
   const data = await syncApi("load", null, t);
   const linked = new Set(LEDGERS.filter(l => linkOf(l.id)).map(l => l.id));
@@ -7597,11 +7724,14 @@ async function pushBaseMerged(t, manual){
   fillRowIds(remoteA, ch.rows.assets, assetRowSig, "a");
   const merged = {
     ledgers: mergeRowSet(remoteL, { hasBase:ch.hasBase, add:ch.ledgers.add,
-                                    upd:ch.ledgers.upd, del:ch.ledgers.del }, { keepAll }),
+                                    upd:ch.ledgers.upd, del:ch.ledgers.del },
+                          { keepAll, deleted:pendingDeletedIds("ledgers", t.key) }),
     assets:  mergeRowSet(remoteA, { hasBase:ch.hasBase, add:ch.assets.add,
-                                    upd:ch.assets.upd, del:ch.assets.del }, { keepAll }),
+                                    upd:ch.assets.upd, del:ch.assets.del },
+                          { keepAll, deleted:pendingDeletedIds("assets", t.key) }),
     entries: mergeRowSet(remoteE, { hasBase:ch.hasBase, add:ch.entries.add,
-                                    upd:ch.entries.upd, del:ch.entries.del }, { keepAll })
+                                    upd:ch.entries.upd, del:ch.entries.del },
+                          { keepAll, deleted:pendingDeletedIds("entries", t.key) })
   };
   if (!merged.ledgers.length) throw new Error("시트에서 장부를 찾지 못했어요");
   const keepL = new Set(merged.ledgers.map(r => r.id));
@@ -7632,6 +7762,8 @@ async function pushBaseMerged(t, manual){
   /* 다음 저장에서 쓸 서명 — 지금 이 기기(시트와 같은 모습)로 계산합니다 */
   SYNC.sigs[t.key] = sigOf(targetPayload(baseT));
   saveSyncConfig();
+  /* 지운 행이 이번 저장으로 시트에서도 사라졌으니 기억을 비웁니다 */
+  clearSyncDeleted(t.key);
   return { saved, applied };
 }
 
@@ -7644,7 +7776,8 @@ async function pushLinkMerged(t, manual){
     return { saved:false, applied:false };
   }
   const sigNow = sigOf(targetPayload(t));
-  if (!manual && sigNow === SYNC.sigs[t.key] && !cardMetaPendingOf(t.ids).any && !hasLocalChanges(t))
+  if (!manual && sigNow === SYNC.sigs[t.key] && !cardMetaPendingOf(t.ids).any
+      && !hasLocalChanges(t) && !hasPendingDeletes(t))
     return { saved:false, applied:false };
   const data = await syncApi("load", null, t);
   const rows = (Array.isArray(data.ledgers) ? data.ledgers : []).filter(r => r && r.id);
@@ -7666,9 +7799,11 @@ async function pushLinkMerged(t, manual){
   const merged = {
     ledgers: ch.rows.ledgers.slice(0, 1),
     assets:  mergeRowSet(remoteA, { hasBase:ch.hasBase, add:ch.assets.add,
-                                    upd:ch.assets.upd, del:ch.assets.del }),
+                                    upd:ch.assets.upd, del:ch.assets.del },
+                          { deleted:pendingDeletedIds("assets", t.key) }),
     entries: mergeRowSet(remoteE, { hasBase:ch.hasBase, add:ch.entries.add,
-                                    upd:ch.entries.upd, del:ch.entries.del })
+                                    upd:ch.entries.upd, del:ch.entries.del },
+                          { deleted:pendingDeletedIds("entries", t.key) })
   };
   const payload = targetPayload(t);
   payload.ledgers = merged.ledgers;
@@ -7698,6 +7833,7 @@ async function pushLinkMerged(t, manual){
   rememberSyncBase(t);
   SYNC.sigs[t.key] = sigOf(targetPayload(t));
   saveSyncConfig();
+  clearSyncDeleted(t.key);
   return { saved, applied: sigOf(buildPayload(null)) !== before };
 }
 
@@ -7882,7 +8018,7 @@ async function syncConnect(){
   SYNC.url = url;
   SYNC.pin = pin;
   /* 다른 시트로 바꿔 연결하면 병합 기준을 새로 잡습니다 */
-  if (prevUrl !== url){ SYNC.base = {}; SYNC.sigs = {}; }
+  if (prevUrl !== url){ SYNC.base = {}; SYNC.sigs = {}; SYNC.deleted = {}; }
   saveSyncConfig();
   setSyncStatus("connecting");
 
@@ -8275,6 +8411,7 @@ function syncInit(){
       SYNC.dirty = !!s.dirty;
       SYNC.sigs = (s.sigs && typeof s.sigs === "object") ? s.sigs : {};
       SYNC.base = (s.base && typeof s.base === "object") ? s.base : {};
+      SYNC.deleted = (s.deleted && typeof s.deleted === "object") ? s.deleted : {};
       SYNC.adoptLocal = !!s.adoptLocal;
       const obj = v => (v && typeof v === "object") ? v : {};
       CARD_META_DIRTY = obj(s.metaDirty);
@@ -8550,8 +8687,10 @@ function applyStoreToDevice(store, opts){
   settings.cardMeta = {};
   CARD_META_DIRTY = {}; CARD_META_SERIES_DIRTY = {}; CARD_META_SERIES_DROP = {};
   CARD_META_REMOTE = {}; CARD_META_DIRTY_AT = 0;
-  /* 복원한 기록은 시트에 없더라도 지우지 않고 올리도록 병합 기준을 새로 잡습니다 */
+  /* 복원한 기록은 시트에 없더라도 지우지 않고 올리도록 병합 기준을 새로 잡습니다
+     — 복원 전에 지운 내역 기억(tombstone)도 비웁니다. 그래야 백업에 든 내역이 지워지지 않습니다. */
   SYNC.base = {};
+  SYNC.deleted = {};
   SYNC.adoptLocal = true;
   if (typeof saveSyncConfig === "function") saveSyncConfig();
   loadAll();
