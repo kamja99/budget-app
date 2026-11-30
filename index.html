@@ -1684,7 +1684,7 @@
     </div>
     <section class="wkCard" id="wkCard" aria-labelledby="wkTitle">
       <div class="wkHead">
-        <div class="wkTitle" id="wkTitle">주간 지출 추이 <em>월~일</em></div>
+        <div class="wkTitle" id="wkTitle">주간 지출 추이 <em>매주 월~일</em></div>
         <div class="wkRange" id="wkRange">최근 8주</div>
       </div>
       <div class="wkChips" id="wkChips" role="group" aria-label="주간 추이 카테고리"></div>
@@ -3570,6 +3570,9 @@ let trendW = 0;           // 마지막으로 그린 가로 폭
 const trendType = () => state.statType === "income" ? "income" : "expense";
 const mdShort = d => `${d.getMonth()+1}/${d.getDate()}`;
 const trendRangeLabel = w => `${mdShort(w.mon)}~${mdShort(w.sun)}`;
+/* x축 라벨 — 지난 주는 시작일 뒤에 «~»(그 주 전체를 뜻함), 이번 주는 «이번 주» */
+const trendAxisLabel = w => w.now ? "이번 주" : mdShort(w.mon) + "~";
+const trendAriaLabel = w => w.now ? `이번 주 (${trendRangeLabel(w)})` : trendRangeLabel(w);
 
 function trendCats(){
   const list = cur().cats[trendType()] || [];
@@ -3651,7 +3654,7 @@ function trendSvg(series, color, budget){
 
   const labels = series.map((w, i) => {
     const cx = PL + slot * (i + 0.5), on = w.mk === focus;
-    return `<text x="${cx.toFixed(1)}" y="${(baseY + fs + 4).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="${on ? 800 : 700}" fill="${on ? ink : "#AEB6C0"}">${mdShort(w.mon)}</text>`;
+    return `<text x="${cx.toFixed(1)}" y="${(baseY + fs + 4).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="${on ? 800 : 700}" fill="${on ? ink : "#AEB6C0"}">${trendAxisLabel(w)}</text>`;
   }).join("");
 
   const budgetLine = budget
@@ -3665,7 +3668,7 @@ function trendSvg(series, color, budget){
 
   /* 막대가 가늘어도 누르기 쉽도록 주(週) 칸 전체를 누름 영역으로 씌웁니다 */
   const hits = series.map((w, i) =>
-    `<rect class="wkCol" data-w="${i}" x="${(PL + slot * i).toFixed(1)}" y="${PT - 4}" width="${slot.toFixed(1)}" height="${(ph + PB).toFixed(1)}" fill="transparent" pointer-events="all" role="button" tabindex="0" aria-label="${trendRangeLabel(w)} ${won(w.amt)}"></rect>`).join("");
+    `<rect class="wkCol" data-w="${i}" x="${(PL + slot * i).toFixed(1)}" y="${PT - 4}" width="${slot.toFixed(1)}" height="${(ph + PB).toFixed(1)}" fill="transparent" pointer-events="all" role="button" tabindex="0" aria-label="${trendAriaLabel(w)} ${won(w.amt)}"></rect>`).join("");
 
   trendGeom = { W, bar: series.map((w, i) => (PL + slot * (i + 0.5)) / W * 100) };
   trendW = W;
@@ -3699,8 +3702,8 @@ function renderWeekTrend(){
 
   document.getElementById("wkTitle").innerHTML =
     (type === "expense" && !state.trendCat && cur().living)
-      ? `주간 생활비 추이 <em>월~일</em>`
-      : `주간 ${type === "income" ? "수입" : "지출"} 추이 <em>월~일</em>`;
+      ? `주간 생활비 추이 <em>매주 월~일</em>`
+      : `주간 ${type === "income" ? "수입" : "지출"} 추이 <em>매주 월~일</em>`;
   document.getElementById("wkRange").textContent =
     `${mdShort(series[0].mon)}~${mdShort(series[series.length - 1].sun)}`;
 
