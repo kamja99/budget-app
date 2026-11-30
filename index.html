@@ -251,6 +251,25 @@
     box-shadow:0 2px 8px rgba(23,30,45,.05);
   }
   .statCard[hidden]{display:none}
+  /* 통계 기간 — 월·급여(위 월 이동 그대로) | 주간(월~일 한 주) | 기간 설정(직접 날짜) */
+  .statPeriod{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;padding:0 0 6px}
+  .statPeriod .statSeg{flex:0 0 auto}
+  .statWeekNav{margin-left:auto;display:flex;align-items:center;gap:1px;flex:0 1 auto;min-width:0}
+  .statWeekNav[hidden]{display:none}
+  .statWeekNav .navBtn{width:22px;height:22px;font-size:14px;flex:0 0 auto}
+  .statRange{
+    font-size:10.5px;font-weight:800;color:#6B7684;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 2px;
+  }
+  .statCustomRow{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;padding:0 0 7px}
+  .statCustomRow[hidden]{display:none}
+  .statCustomRow input{
+    flex:1 1 0;min-width:0;border:1px solid #E6EAEF;border-radius:9px;background:#FAFBFC;
+    font-family:inherit;font-size:11px;font-weight:700;color:#2B3440;padding:6px 7px;
+    letter-spacing:-.02em;
+  }
+  .statCustomRow input:focus{outline:none;border-color:var(--theme);background:#fff}
+  .statCustomRow .tilde{flex:0 0 auto;color:#B0B8C1;font-size:11px;font-weight:800}
   .statTop{display:flex;align-items:center;gap:8px;flex:0 0 auto}
   .statSeg{display:flex;background:#F2F4F6;border-radius:10px;padding:2px;gap:2px;flex:0 0 auto}
   .statSeg button{
@@ -1397,6 +1416,11 @@
       padding:16px 18px 8px;min-height:0;
     }
     .statTop{gap:10px}
+    .statPeriod{padding:0 0 8px}
+    .statWeekNav .navBtn{width:26px;height:26px;font-size:16px}
+    .statRange{font-size:11.5px;padding:0 4px}
+    .statCustomRow{padding:0 0 9px}
+    .statCustomRow input{font-size:12px;padding:7px 9px;border-radius:10px}
     .statSeg{padding:3px;gap:3px;border-radius:12px}
     .statSeg button{font-size:12.5px;padding:7px 16px;border-radius:10px}
     .statSeg button:hover{color:var(--theme-ink)}
@@ -1626,6 +1650,23 @@
   </section>
 
   <section class="statCard" id="statCard" hidden>
+    <div class="statPeriod">
+      <div class="statSeg" id="statPeriodSeg" role="group" aria-label="통계 기간">
+        <button data-period="base" class="on" type="button">월·급여</button>
+        <button data-period="week" type="button">주간</button>
+        <button data-period="custom" type="button">기간 설정</button>
+      </div>
+      <div class="statWeekNav" id="statWeekNav" hidden>
+        <button class="navBtn" id="statWeekPrev" type="button" aria-label="이전 주">‹</button>
+        <span class="statRange" id="statWeekLabel">—</span>
+        <button class="navBtn" id="statWeekNext" type="button" aria-label="다음 주">›</button>
+      </div>
+    </div>
+    <div class="statCustomRow" id="statCustomRow" hidden>
+      <input type="date" id="statFrom" aria-label="통계 시작일">
+      <span class="tilde">~</span>
+      <input type="date" id="statTo" aria-label="통계 종료일">
+    </div>
     <div class="statTop">
       <div class="statSeg" id="statTypeSeg">
         <button data-stype="expense" class="on">지출</button>
@@ -2381,6 +2422,10 @@ const state = {
   sel: TODAY_KEY,
   tab:"all",
   statType:"expense",       // 통계 기준: "expense" | "income"
+  statPeriod:"base",        // 통계 기간: "base"(월·급여) | "week"(주간) | "custom"(직접 설정)
+  statWeek:null,            // 주간 통계 기준 주의 월요일(ISO) — null이면 오늘 속한 주
+  statFrom:null,            // 직접 설정한 기간의 시작일(ISO)
+  statTo:null,              // 직접 설정한 기간의 종료일(ISO)
   statCat:null,             // 통계에서 고른 카테고리
   statSub:null,             // 통계 상세에서 고른 세부 분류 (null이면 전체)
   statDetailOpen:false,     // 모바일: 카테고리 내역 시트 열림
@@ -2753,6 +2798,21 @@ function payCycleAround(base){
   const prevP = paydayDate(y, m - 1), thisP = paydayDate(y, m), nextP = paydayDate(y, m + 1);
   if (d >= thisP) return { start: new Date(thisP), end: addDays(nextP, -1), payday: new Date(thisP) };
   return { start: new Date(prevP), end: addDays(thisP, -1), payday: new Date(thisP) };
+}
+/* 월별 ↔ 월급 기간을 오갈 때 보던 달을 오늘에 맞춥니다.
+   월급 기간은 '월급받는 달'이 그 기간의 이름이므로(예: 12월 급여 = 11/25~12/23),
+   월급 기간으로 갈 때는 오늘이 속한 월급 기간의 끝 달로 state.view 를 옮깁니다.
+   월별로 돌아올 때는 그 달(기간의 끝 달)에 있을 때만 오늘 달로 되돌립니다. */
+function alignViewToMode(mode){
+  const r = payCycleAround(today);
+  const cycleMonth = new Date(r.end.getFullYear(), r.end.getMonth(), 1);
+  const todayMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  if (mode === "cycle"){
+    state.view = cycleMonth;
+  } else if (state.view.getTime() !== todayMonth.getTime() &&
+             state.view.getTime() === cycleMonth.getTime()){
+    state.view = todayMonth;
+  }
 }
 function customMonthAround(base, startDay){
   const d = base || today;
@@ -3278,8 +3338,30 @@ const STAT_COLORS = [
 const isPC = () => window.matchMedia("(min-width:841px)").matches;
 let statEntries = [];          // 지금 오른쪽에 보이는 내역 (행 클릭 → 수정)
 
+/* ---------- 통계 기간 ----------
+   · base   : 위 「월별 | 월급 기간」의 currentRange() 그대로
+   · week   : 월~일 한 주 (state.statWeek 월요일, 비어 있으면 오늘 속한 주)
+   · custom : 시작일~종료일 직접 지정 (비어 있으면 currentRange() 로 채우고,
+              시작일이 종료일보다 뒤면 뒤엣것에 맞춰 기간을 바로잡습니다) */
+function statPeriodRange(){
+  const p = state.statPeriod;
+  if (p === "week"){
+    const mon = state.statWeek ? parseKey(state.statWeek) : weekRange(today).mon;
+    return { start: new Date(mon), end: addDays(mon, 6), mode: "week" };
+  }
+  if (p === "custom"){
+    const r = currentRange();
+    let s = state.statFrom ? parseKey(state.statFrom) : new Date(r.start);
+    let e = state.statTo ? parseKey(state.statTo) : new Date(r.end);
+    if (s > e){ const t = s; s = e; e = t; }
+    return { start: s, end: e, mode: "custom" };
+  }
+  const r = currentRange();
+  return { start: r.start, end: r.end, mode: "base" };
+}
+
 function statsData(){
-  const {start, end} = currentRange();
+  const {start, end} = statPeriodRange();
   const type = state.statType === "income" ? "income" : "expense";
   const list = cur().data.filter(e => e.type === type && inRange(e.d, start, end));
   const total = list.reduce((s,e) => s + e.amt, 0);
@@ -3326,8 +3408,32 @@ function donutSvg(arr, total){
     </svg>`;
 }
 
+/* 기간 전환 바·주간 이동 바·날짜 입력칸을 지금 상태에 맞춰 그립니다 */
+function renderStatPeriodBar(st){
+  const p = state.statPeriod;
+  document.querySelectorAll("#statPeriodSeg button").forEach(b =>
+    b.classList.toggle("on", b.dataset.period === p));
+
+  const nav = document.getElementById("statWeekNav");
+  nav.hidden = p !== "week";
+  if (p === "week"){
+    document.getElementById("statWeekLabel").textContent =
+      `${mdShort(st.start)} ~ ${mdShort(st.end)}`;
+  }
+
+  const row = document.getElementById("statCustomRow");
+  row.hidden = p !== "custom";
+  if (p === "custom"){
+    const f = document.getElementById("statFrom"), t = document.getElementById("statTo");
+    const fs = iso(st.start), ts = iso(st.end);
+    if (f.value !== fs) f.value = fs;
+    if (t.value !== ts) t.value = ts;
+  }
+}
+
 function renderStats(){
   const st = statsData();
+  renderStatPeriodBar(st);
   const typeK = st.type === "income" ? "수입" : "지출";
   const top = st.arr[0] || null;
   if (!st.arr.some(g => g.cat === state.statCat)) state.statCat = top ? top.cat : null;
@@ -3694,6 +3800,68 @@ document.getElementById("statTypeSeg").addEventListener("click", ev => {
   state.statCat = null;
   state.trendWeek = null;
   renderStats();
+});
+
+/* ---------- 통계 기간 전환 (월·급여 | 주간 | 기간 설정) ---------- */
+function setStatPeriod(p){
+  if (p === "week"){
+    if (!state.statWeek) state.statWeek = iso(weekRange(today).mon);
+  } else if (p === "custom"){
+    if (!state.statFrom || !state.statTo){
+      const r = currentRange();
+      state.statFrom = iso(r.start);
+      state.statTo = iso(r.end);
+    }
+  }
+  state.statPeriod = p;
+  state.statSub = null;
+}
+
+document.getElementById("statPeriodSeg").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-period]");
+  if (!b || b.dataset.period === state.statPeriod) return;
+  setStatPeriod(b.dataset.period);
+  renderStats();
+});
+
+function shiftStatWeek(n){
+  const base = state.statWeek ? parseKey(state.statWeek) : weekRange(today).mon;
+  state.statWeek = iso(addDays(base, 7 * n));
+  state.statPeriod = "week";
+  state.statSub = null;
+  renderStats();
+}
+document.getElementById("statWeekPrev").addEventListener("click", () => shiftStatWeek(-1));
+document.getElementById("statWeekNext").addEventListener("click", () => shiftStatWeek(1));
+
+/* 시작일·종료일을 고르면 바로 다시 집계합니다.
+   시작일이 종료일보다 뒤가 되면 방금 고른 쪽을 기준으로 다른 쪽을 맞춰 줍니다
+   (시작일을 늦추면 종료일도 같이, 종료일을 앞당기면 시작일도 같이). */
+const isDateVal = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+function applyStatCustom(src){
+  const f = document.getElementById("statFrom"), t = document.getElementById("statTo");
+  let s = f.value, e = t.value;
+  if (!isDateVal(s) || !isDateVal(e)) return;      // 아직 다 입력되지 않은 칸
+  if (s > e){
+    if (src === "from") e = s;
+    else s = e;
+  }
+  if (s === state.statFrom && e === state.statTo && state.statPeriod === "custom"){
+    if (f.value !== s) f.value = s;
+    if (t.value !== e) t.value = e;
+    return;
+  }
+  state.statFrom = s;
+  state.statTo = e;
+  state.statPeriod = "custom";
+  state.statSub = null;
+  renderStats();
+}
+["statFrom", "statTo"].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener("change", () => applyStatCustom(id === "statFrom" ? "from" : "to"));
+  el.addEventListener("input", () => applyStatCustom(id === "statFrom" ? "from" : "to"));
+  el.addEventListener("keydown", ev => { if (ev.key === "Enter"){ ev.preventDefault(); el.blur(); } });
 });
 
 document.getElementById("statCatList").addEventListener("click", ev => {
@@ -4924,7 +5092,11 @@ document.getElementById("viewTabs").addEventListener("click", ev => {
 document.getElementById("viewSeg").addEventListener("click", ev => {
   const btn = ev.target.closest("button[data-mode]");
   if (!btn || !cur().cycle) return;
-  state.mode = btn.dataset.mode;
+  const next = btn.dataset.mode;
+  const prev = state.mode;
+  state.mode = next;
+  if (prev !== next) alignViewToMode(next);
+  state.statPeriod = "base";        // 통계 기간도 위 월 이동을 따릅니다
   renderAll();
 });
 
@@ -4958,15 +5130,18 @@ document.querySelectorAll(".tabs .tab").forEach(t => {
 
 document.getElementById("prevMonth").addEventListener("click", () => {
   state.view = new Date(state.view.getFullYear(), state.view.getMonth() - 1, 1);
+  state.statPeriod = "base";
   renderAll();
 });
 document.getElementById("nextMonth").addEventListener("click", () => {
   state.view = new Date(state.view.getFullYear(), state.view.getMonth() + 1, 1);
+  state.statPeriod = "base";
   renderAll();
 });
 document.getElementById("todayBtn").addEventListener("click", () => {
   state.view = new Date(today.getFullYear(), today.getMonth(), 1);
   state.sel = TODAY_KEY;
+  state.statPeriod = "base";
   renderAll();
   if (state.calView === "list" && !isPC()) dlScrollToToday();
 });
