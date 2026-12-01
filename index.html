@@ -152,8 +152,22 @@
   .living.over{box-shadow:0 2px 8px rgba(23,30,45,.05),0 0 0 1.5px rgba(240,68,82,.28) inset}
 
   /* ---------- 달력 ---------- */
-  .calCard{background:#fff;border-radius:18px;padding:5px 6px 7px;margin-top:6px;box-shadow:0 2px 8px rgba(23,30,45,.05);flex:0 0 auto}
+  .calCard{
+    background:#fff;border-radius:18px;padding:5px 6px 7px;margin-top:6px;box-shadow:0 2px 8px rgba(23,30,45,.05);
+    flex:0 0 auto;overflow:hidden;/* 좌우 스와이프로 달을 넘깁니다 — 세로 스크롤은 브라우저에 맡김 */
+    touch-action:pan-y;-webkit-user-select:none;user-select:none;
+  }
   .calCard[hidden]{display:none}
+  /* 달이 넘어갈 때 — 손가락을 따라 살짝 움직이고, 넘어간 뒤 짧게 미끄러집니다 */
+  .grid{transition:transform .18s ease,opacity .18s ease}
+  .grid.slideNext{animation:calSlideNext .24s cubic-bezier(.22,.68,.24,1)}
+  .grid.slidePrev{animation:calSlidePrev .24s cubic-bezier(.22,.68,.24,1)}
+  @keyframes calSlideNext{from{transform:translateX(18px);opacity:.35}to{transform:translateX(0);opacity:1}}
+  @keyframes calSlidePrev{from{transform:translateX(-18px);opacity:.35}to{transform:translateX(0);opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    .grid{transition:none}
+    .grid.slideNext,.grid.slidePrev{animation:none}
+  }
   .weekHead{display:grid;grid-template-columns:repeat(7,1fr);padding:1px 0 3px}
   .weekHead span{text-align:center;font-size:10.5px;font-weight:700;color:#9AA3AE;letter-spacing:-.01em}
   .weekHead span.sun{color:#E8847B}
@@ -828,6 +842,20 @@
     width:100%;border:none;border-radius:14px;background:var(--accent);color:var(--accent-ink);
     font-family:inherit;font-size:14px;font-weight:800;padding:14px 0;cursor:pointer;letter-spacing:-.02em;
   }
+  /* ---------- 업데이트 안내 (새 버전을 처음 연 기기에 한 번) ---------- */
+  .updBadge{
+    display:inline-block;margin-top:4px;padding:3px 9px;border-radius:99px;background:#E8F2F0;
+    color:#17665A;font-size:10px;font-weight:800;letter-spacing:.02em;
+  }
+  .updCard h2{margin-top:8px}
+  .updVer{font-size:10.5px;font-weight:700;color:#AEB6C0;margin:2px 0 13px;font-variant-numeric:tabular-nums}
+  .updList{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:9px}
+  .updList li{
+    position:relative;padding-left:15px;font-size:12.5px;font-weight:600;line-height:1.45;
+    color:#3E4A5A;letter-spacing:-.02em;
+  }
+  .updList li::before{content:"";position:absolute;left:2px;top:6px;width:5px;height:5px;border-radius:50%;background:#1B7A6B}
+  .updCard .saveBtn{background:#1B7A6B;color:#fff}
   /* ---------- 자산 상세(모달 안): 이번 기간 입출금 ---------- */
   .amFlows{display:flex;gap:8px;margin:10px 0 4px}
   .amFlows[hidden]{display:none}
@@ -1949,6 +1977,18 @@
     <button class="saveBtn" id="renameSave">저장</button>
     <button class="ledgerDel" id="ledgerDelete" type="button">장부 삭제</button>
     <div class="ledgerDelNote" id="ledgerDelNote" hidden></div>
+  </div>
+</div>
+
+<div class="modalWrap" id="updateNotice" hidden>
+  <div class="backdrop" id="updateBackdrop"></div>
+  <div class="modalCard updCard">
+    <div class="handle" style="margin-bottom:8px"></div>
+    <div class="updBadge">업데이트</div>
+    <h2>가계부가 새로워졌어요</h2>
+    <div class="updVer" id="updVersion">v2026-12-01.1</div>
+    <ul class="updList" id="updList"></ul>
+    <button class="saveBtn" id="updOk">확인</button>
   </div>
 </div>
 
@@ -5131,16 +5171,114 @@ document.querySelectorAll(".tabs .tab").forEach(t => {
   t.addEventListener("click", () => { state.tab = t.dataset.tab; renderSheet(); });
 });
 
-document.getElementById("prevMonth").addEventListener("click", () => {
-  state.view = new Date(state.view.getFullYear(), state.view.getMonth() - 1, 1);
+/* ---------- 달 보기 이동 — ‹ › 단추와 좌우 스와이프가 같은 길을 씁니다 ----------
+   · 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달
+   · 바꾼 달은 통계·생활비 카드도 같이 따라갑니다 */
+let monthSlideTimer = 0;
+function playMonthSlide(dir){
+  const grid = document.getElementById("calGrid");
+  if (!grid) return;
+  try{
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  }catch(e){}
+  grid.classList.remove("slideNext", "slidePrev");
+  void grid.offsetWidth;                      // 같은 애니메이션을 다시 시작하려고
+  grid.classList.add(dir > 0 ? "slideNext" : "slidePrev");
+  clearTimeout(monthSlideTimer);
+  monthSlideTimer = setTimeout(() => grid.classList.remove("slideNext", "slidePrev"), 300);
+}
+function shiftMonth(dir){
+  state.view = new Date(state.view.getFullYear(), state.view.getMonth() + dir, 1);
   state.statPeriod = "base";
   renderAll();
-});
-document.getElementById("nextMonth").addEventListener("click", () => {
-  state.view = new Date(state.view.getFullYear(), state.view.getMonth() + 1, 1);
-  state.statPeriod = "base";
-  renderAll();
-});
+  playMonthSlide(dir);
+}
+document.getElementById("prevMonth").addEventListener("click", () => shiftMonth(-1));
+document.getElementById("nextMonth").addEventListener("click", () => shiftMonth(1));
+
+/* ---------- 달력 좌우 스와이프 ----------
+   · 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달 (‹ › 와 같은 동작)
+   · 가로로 확실히 민 경우에만 넘깁니다: 48px 이상 + 가로가 세로보다 1.3배 이상
+   · 세로 스크롤·날짜 탭·두 손가락·창이 떠 있을 때는 건드리지 않습니다
+   · touch-action:pan-y (CSS) — 세로 스크롤은 브라우저에 그대로 맡깁니다 */
+const CalSwipe = (function(){
+  const card = document.getElementById("calCard");
+  const grid = document.getElementById("calGrid");
+  const MIN = 48;
+  const RATIO = 1.3;
+  let sw = null;         // 진행 중인 제스처 {id,x0,y0,dx,dy,axis}
+  let skipClick = false; // 스와이프 직후에 따라오는 '날짜 탭'을 막는 표시
+
+  /* 창·모달·펼친 시트가 달력 위를 덮고 있으면 넘기지 않습니다 */
+  function busy(){
+    if (card.hidden || !card.offsetParent) return true;
+    return typeof Overlay !== "undefined" && Overlay.size() > 0;
+  }
+  /* 격자의 미리보기 위치를 되돌립니다 (instant = 애니메이션 없이) */
+  function reset(instant){
+    if (instant){
+      grid.style.transition = "none";
+      grid.style.transform = "";
+      grid.style.opacity = "";
+      void grid.offsetWidth;
+      grid.style.transition = "";
+      return;
+    }
+    grid.style.transform = "";
+    grid.style.opacity = "";
+  }
+  function abort(){ if (sw){ sw = null; reset(false); } }
+
+  card.addEventListener("pointerdown", ev => {
+    if (sw){ abort(); return; }                    // 두 번째 손가락 — 넘기지 않습니다
+    if (ev.isPrimary === false) return;
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (busy()) return;
+    skipClick = false;
+    sw = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, dx: 0, dy: 0, axis: "" };
+  });
+
+  window.addEventListener("pointermove", ev => {
+    if (!sw || ev.pointerId !== sw.id) return;
+    const dx = ev.clientX - sw.x0, dy = ev.clientY - sw.y0;
+    sw.dx = dx; sw.dy = dy;
+    if (!sw.axis){
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      sw.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (sw.axis === "y"){ sw = null; return; }  // 세로 스크롤에 맡깁니다
+    }
+    /* 아직 달은 그대로 — 손가락을 따라 조금만 미리 움직여 줍니다 */
+    const v = Math.max(-26, Math.min(26, dx * 0.3));
+    grid.style.transition = "none";
+    grid.style.transform = "translateX(" + Math.round(v) + "px)";
+    grid.style.opacity = String(Math.max(.6, 1 - Math.abs(dx) / 520));
+  }, { passive: true });
+
+  function finish(ev, commit){
+    if (!sw || ev.pointerId !== sw.id) return;
+    const s = sw; sw = null;
+    if (!commit || s.axis !== "x"){ reset(false); return; }
+    const dx = ev.clientX - s.x0, dy = ev.clientY - s.y0;
+    if (Math.abs(dx) < MIN || Math.abs(dx) <= Math.abs(dy) * RATIO){
+      reset(false); return;                       // 톡 눌렀거나 세로로 움직임
+    }
+    skipClick = true;
+    reset(true);
+    shiftMonth(dx < 0 ? 1 : -1);
+  }
+  window.addEventListener("pointerup", ev => finish(ev, true));
+  window.addEventListener("pointercancel", ev => finish(ev, false));
+
+  /* 스와이프로 달이 넘어간 직후의 날짜 탭은 무시합니다 */
+  card.addEventListener("click", ev => {
+    if (!skipClick) return;
+    skipClick = false;
+    ev.preventDefault();
+    ev.stopPropagation();
+  }, true);
+
+  return { MIN: MIN, RATIO: RATIO };
+})();
 document.getElementById("todayBtn").addEventListener("click", () => {
   state.view = new Date(today.getFullYear(), today.getMonth(), 1);
   state.sel = TODAY_KEY;
@@ -6698,6 +6836,15 @@ const Overlay = (function(){
   let dropping = null;     // 표시 정리 예약
   let popping = false;     // 뒤로가기로 닫는 중 (show/hide가 히스토리를 건드리지 않게)
 
+  /* 새로 불러온 화면에 지난번 오버레이 표시가 남아 있으면 정리합니다.
+     (안내 창이 떠 있는 채로 새로고침한 경우 등 — 그대로 두면 뒤로가기가
+      한 번은 아무 일도 하지 않고 먹혀 버립니다) */
+  try{
+    if (history.state && history.state.ghOverlay){
+      history.replaceState(Object.assign({}, history.state, { ghOverlay: false }), "");
+    }
+  }catch(e){}
+
   const el = id => document.getElementById(id);
 
   function pushMarker(){
@@ -6769,6 +6916,49 @@ const Overlay = (function(){
     size(){ return stack.length; }
   };
 })();
+
+/* =========================================================
+   업데이트 안내 — 새 버전을 처음 연 기기에 한 번만
+   ---------------------------------------------------------
+   · 앱을 고칠 때마다 APP_VERSION 을 올리고, 바뀐 내용을 APP_CHANGELOG 에 적습니다.
+   · 기기에 적힌 본 버전(budget_seen_version)과 APP_VERSION 이 다를 때만
+     앱을 열 때 안내 창이 한 번 뜨고, 창이 뜬 순간 본 버전으로 기록해
+     새로고침하거나 다시 열면 또 뜨지 않습니다.
+   · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
+   ========================================================= */
+const APP_VERSION = "2026-12-01.1";
+const APP_CHANGELOG = [
+  "달력에서 좌우로 밀면 이전 달·다음 달로 넘어갑니다",
+  "통계의 주간·기간 설정이 오늘 날짜를 기준으로 맞춰집니다",
+  "주간 추이 그래프의 날짜 표기를 정리했습니다",
+];
+const SEEN_VERSION_KEY = "budget_seen_version";
+
+function closeUpdateNotice(){
+  const wrap = document.getElementById("updateNotice");
+  if (!wrap || wrap.hidden) return;
+  wrap.hidden = true;
+  Overlay.hide("updateNotice");
+}
+function openUpdateNotice(){
+  const wrap = document.getElementById("updateNotice");
+  if (!wrap || !wrap.hidden) return;
+  document.getElementById("updVersion").textContent = "v" + APP_VERSION;
+  document.getElementById("updList").innerHTML = APP_CHANGELOG.map(t => `<li>${esc(t)}</li>`).join("");
+  wrap.hidden = false;
+  Overlay.show("updateNotice", closeUpdateNotice);
+  /* 창을 보여 준 순간 '이 버전은 봤다'로 기록 — 새로고침해도 다시 뜨지 않습니다 */
+  try{ localStorage.setItem(SEEN_VERSION_KEY, APP_VERSION); }catch(e){}
+}
+function maybeShowUpdateNotice(){
+  let seen = null;
+  try{ seen = localStorage.getItem(SEEN_VERSION_KEY); }catch(e){}
+  if (seen === APP_VERSION) return;
+  openUpdateNotice();
+}
+document.getElementById("updOk").addEventListener("click", closeUpdateNotice);
+/* 배경을 눌러도 닫힙니다 — 다른 모달과 같은 사용감 */
+document.getElementById("updateBackdrop").addEventListener("click", closeUpdateNotice);
 
 /* ---------- 저장 (새로고침해도 유지) ----------
    v3는 장부 전체(내역·통장카드·카테고리·색·기능)를 한 곳에 저장합니다.
@@ -9385,6 +9575,7 @@ loadAll();
 normalizePersonal();
 placeTabs();
 renderAll();
+maybeShowUpdateNotice();
 wireBackupUI();
 syncInit();
 </script>
