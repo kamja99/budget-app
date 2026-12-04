@@ -896,6 +896,15 @@
   .cBenBar{height:6px;border-radius:99px;background:#E9EBEF;margin-top:8px;overflow:hidden}
   .cBenBar i{display:block;height:100%;border-radius:99px;background:var(--theme);transition:width .25s ease}
   .cBenBar i.ok{background:#12A075}
+  /* 카드 이용 기간(전달 N일~이달 M일) · 결제일 */
+  .cycBox{margin-top:2px;padding-top:12px;border-top:1px solid var(--hair)}
+  .cycRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .cycLab{font-size:11.5px;font-weight:800;color:#3E4A5A;letter-spacing:-.02em;line-height:1.3}
+  .cycLab em{display:block;font-style:normal;font-size:9.5px;font-weight:700;color:#B6BEC8;margin-top:2px;letter-spacing:-.01em}
+  .cycAmt{flex:0 0 88px;margin-bottom:0;padding:2px 0 4px}
+  .cycAmt input{font-size:15px;text-align:right}
+  .cycPrev{font-size:10.5px;font-weight:700;color:#8B95A1;text-align:right;letter-spacing:-.01em;
+    margin:5px 0 12px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* 카드 줄: 진행 막대 + 혜택 상태 */
   .aBar{display:block;height:4px;border-radius:99px;background:#F1F3F6;margin-top:6px;overflow:hidden}
   .aBar i{display:block;height:100%;border-radius:99px;background:var(--theme);transition:width .25s ease}
@@ -2212,6 +2221,24 @@
       <div class="cBen" id="assetBen" hidden>
         <div class="cBenTop"><b id="assetBenTitle">—</b><span id="assetBenSub">—</span></div>
         <div class="cBenBar"><i id="assetBenFill" style="width:0%"></i></div>
+      </div>
+      <div class="cycBox">
+        <div class="cycRow">
+          <div class="cycLab">이용 기간 시작일<em>비우면 조회 기간</em></div>
+          <div class="amountField cycAmt">
+            <input id="assetBillStart" inputmode="numeric" maxlength="2" placeholder="-" autocomplete="off" aria-label="이용 기간 시작일" />
+            <span>일</span>
+          </div>
+        </div>
+        <div class="cycPrev" id="assetBillPrev">기본(조회 기간)</div>
+        <div class="cycRow">
+          <div class="cycLab">결제일<em>이용 기간 다음 달</em></div>
+          <div class="amountField cycAmt">
+            <input id="assetPayDay" inputmode="numeric" maxlength="2" placeholder="-" autocomplete="off" aria-label="결제일" />
+            <span>일</span>
+          </div>
+        </div>
+        <div class="cycPrev" id="assetPayPrev">미설정</div>
       </div>
     </div>
     <button class="saveBtn" id="assetSave">저장</button>
@@ -3947,23 +3974,63 @@ try{
 /* ---------- 자산 화면 ---------- */
 const isCardAsset = a => a.group === "카드" || a.kind === "card";
 
+/* ---------- 카드 이용 기간 · 결제일 ----------
+   카드사는 보통 전달 N일 ~ 이달 N-1일 이용액을 다음 달 D일에 청구합니다.
+   예) billStart 25 · payDay 8 → 11/25~12/24 사용액을 1/8에 결제.
+   두 값은 settings.cardMeta[id] 에 함께 저장되고 시트 설정 탭의
+   card_meta(JSON)로 기기 사이를 오갑니다. 설정이 없으면 지금 보는
+   기간(currentRange)을 그대로 씁니다(예전과 같은 동작). */
+const cardDayNum = (v, lo, hi) => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Math.round(Number(v));
+  return (isFinite(n) && n >= lo && n <= hi) ? n : null;
+};
+function cardBillStartOf(a){ return cardDayNum(cardMetaOf(a && a.id).billStart, 1, 28); }
+function cardPayDayOf(a){ return cardDayNum(cardMetaOf(a && a.id).payDay, 1, 31); }
+/* 그 달의 D일 — 그 달에 없는 날(31일 등)은 말일로 맞춥니다 */
+function dayOfMonth(y, m, d){
+  const last = new Date(y, m + 1, 0).getDate();
+  return new Date(y, m, Math.min(Math.max(1, Math.round(d)), last));
+}
+/* 기준 날짜(base)가 속한 달로 기간을 잡습니다 */
+function billingRangeFrom(billStart, payDay, base){
+  const b = base || state.view;
+  const y = b.getFullYear(), m = b.getMonth();
+  const bs = cardDayNum(billStart, 1, 28);
+  const pd = cardDayNum(payDay, 1, 31);
+  const start = !bs ? null : (bs === 1 ? new Date(y, m, 1) : dayOfMonth(y, m - 1, bs));
+  const end = !bs ? null : (bs === 1 ? new Date(y, m + 1, 0) : dayOfMonth(y, m, bs - 1));
+  return { billStart: bs, payDay: pd, start, end,
+           payDate: pd ? dayOfMonth(y, m + 1, pd) : null };
+}
+function cardBillingRange(a, baseStart, baseEnd){
+  const base = baseEnd || baseStart || state.view;
+  const r = billingRangeFrom(cardBillStartOf(a), cardPayDayOf(a), base);
+  if (r.start) return Object.assign({}, r, { custom: true });
+  return Object.assign({}, r, { custom: false, start: baseStart, end: baseEnd });
+}
+const cardRangeLabel = r => (r && r.custom) ? `${mdShort(r.start)}~${mdShort(r.end)}` : "";
+
 /* 카드로 나간 지출 / 카드로 들어온 이체(즉시결제)를 이번 기간 기준으로 모읍니다.
-   은행 → 카드 이체를 하면 그 금액이 바로 즉시결제로 집계됩니다. */
+   은행 → 카드 이체를 하면 그 금액이 바로 즉시결제로 집계됩니다.
+   카드에 이용 기간이 설정돼 있으면 그 기간(전달 N일~이달 N-1일)으로 모읍니다. */
 function cardUsageOf(a, start, end){
-  const s = iso(start), e2 = iso(end);
+  const range = cardBillingRange(a, start, end);
+  const s = iso(range.start), e2 = iso(range.end);
   let used = 0, prepaid = 0;
   cur().data.forEach(e => {
     if (e.d < s || e.d > e2) return;
     if (e.type === "expense" && e.acct === a.id) used += e.amt;
     else if (e.type === "transfer" && e.toId === a.id) prepaid += e.amt;
   });
-  return { used, prepaid, remain: Math.max(0, used - prepaid), over: Math.max(0, prepaid - used) };
+  return { used, prepaid, remain: Math.max(0, used - prepaid), over: Math.max(0, prepaid - used), range };
 }
 
-/* 카드: 이번 기간 사용액 · 즉시결제 · 결제 예정금액 */
+/* 카드: 이번 기간 사용액 · 즉시결제 · 결제 예정금액 · 결제 예정일 */
 function cardDueOf(a, start, end){
   const u = cardUsageOf(a, start, end);
-  return { due: u.remain, remain: u.remain, used: u.used, prepaid: u.prepaid, over: u.over, date: null };
+  return { due: u.remain, remain: u.remain, used: u.used, prepaid: u.prepaid, over: u.over,
+           date: u.range.payDate || null, range: u.range };
 }
 
 /* 카드별 혜택 기준 금액(목표 실적) — settings.cardMeta 에 카드 id별로 저장되고
@@ -3978,11 +4045,11 @@ function cardMetaOf(id){
   return (id && settings.cardMeta && settings.cardMeta[id]) || {};
 }
 /* ---------- 기기 사이 병합을 위한 변경 표시 ----------
-   settings.cardMeta[id] = { target, icon, color, trackGraph, series } 는 시트 '설정'
+   settings.cardMeta[id] = { target, icon, color, trackGraph, billStart, payDay, series } 는 시트 '설정'
    탭의 card_meta 한 칸으로 여러 기기가 함께 씁니다. 그래서 이 기기에서 사용자가
    실제로 바꾼 항목만 표시해 두고, 저장할 때는 시트의 최신 값 위에 그 항목만 얹습니다.
    → 다른 기기에서 정한 아이콘·색·혜택 실적·추이 기록이 예전 상태로 덮어써지지 않습니다. */
-const CARD_META_FIELDS = ["target", "icon", "color", "trackGraph"];
+const CARD_META_FIELDS = ["target", "icon", "color", "trackGraph", "billStart", "payDay"];
 let CARD_META_DIRTY = {};        /* { assetId: { icon:true, color:true, ... } } 이 기기에서 바꾼 항목 */
 let CARD_META_SERIES_DIRTY = {}; /* { assetId: true } 이 기기에서 추이 기록을 바꿈 */
 let CARD_META_SERIES_DROP = {};  /* { assetId: { "YYYY-MM-DD": true } } 이 기기에서 지운 날 */
@@ -4036,6 +4103,10 @@ function cardMetaPayload(){
     if (icon) row.icon = icon;
     if (/^#[0-9A-F]{6}$/.test(color)) row.color = color;
     if (m.trackGraph) row.trackGraph = true;
+    const bs = cardDayNum(m.billStart, 1, 28);
+    const pd = cardDayNum(m.payDay, 1, 31);
+    if (bs) row.billStart = bs;
+    if (pd) row.payDay = pd;
     const list = seriesOf(id);
     if (list.length) row.series = list;
     if (Object.keys(row).length) out[id] = row;
@@ -4045,7 +4116,7 @@ function cardMetaPayload(){
 /* =========================================================
    변동 자산(증권·연금 등) — 매일 평가금액 기록
    ---------------------------------------------------------
-   settings.cardMeta[id] = { target, icon, color, trackGraph, series }
+   settings.cardMeta[id] = { target, icon, color, trackGraph, billStart, payDay, series }
    · series: [{ d:"YYYY-MM-DD", v:평가금액 }] — 날짜별 하루 한 칸
    · 가장 최근 날짜의 평가금액이 그 자산의 현재 잔액이 되고,
      그 이후에 기록한 입출금은 잔액에 더해집니다(balanceOf).
@@ -4144,6 +4215,10 @@ function normalizeCardMetaRows(src){
     if (typeof obj.color === "string" && /^#[0-9A-Fa-f]{6}$/.test(obj.color.trim()))
       row.color = obj.color.trim().toUpperCase();
     if (obj.trackGraph === true || obj.trackGraph === "true") row.trackGraph = true;
+    const bs = cardDayNum(obj.billStart, 1, 28);
+    const pd = cardDayNum(obj.payDay, 1, 31);
+    if (bs) row.billStart = bs;
+    if (pd) row.payDay = pd;
     if (Array.isArray(obj.series)){
       const list = obj.series
         .filter(s => s && isDayKey(s.d) && isFinite(Number(s.v)))
@@ -4244,8 +4319,10 @@ function assetRowHtml(a, start, end){
   let sub = "", val = "", extra = "", trend = "";
   if (isCardAsset(a)){
     const u = cardUsageOf(a, start, end);
-    sub = `사용 ${won(u.used)}`;
-    val = `<b>${won(u.remain)}</b><span>결제 예정금액</span>`;
+    const per = cardRangeLabel(u.range);
+    sub = per ? `${per} 사용 ${won(u.used)}` : `사용 ${won(u.used)}`;
+    const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "결제 예정금액";
+    val = `<b>${won(u.remain)}</b><span>${payTxt}</span>`;
     const b = cardBenefit(a, start, end);
     if (b){
       extra = `<span class="aBar"><i class="${b.done ? "ok" : ""}" style="width:${b.pct}%"></i></span>
@@ -5967,6 +6044,10 @@ function openAssetModal(id){
   document.getElementById("assetValInput").value = "";
   syncValDateText();
   renderAssetTarget(a && isCardAsset(a) ? cardMetaTarget(a) : 0);
+  /* 카드 이용 기간 시작일·결제일 (카드가 아니면 카드 전용 영역이 숨겨집니다) */
+  document.getElementById("assetBillStart").value = cardBillStartOf(a) || "";
+  document.getElementById("assetPayDay").value = cardPayDayOf(a) || "";
+  renderCardCyclePreview();
   renderAssetKinds();
   /* 초기 잔액은 새 자산을 만들 때 입력하는 값입니다 — 이미 만든 자산의
      상세 화면에는 초기 잔액 줄을 보여 주지 않습니다(값은 그대로 보존) */
@@ -5983,11 +6064,12 @@ function openAssetModal(id){
     if (isCardAsset(a)){
       const u = cardUsageOf(a, start, end);
       /* 카드는 「이번 기간 사용」과 「결제 예정금액(사용 − 즉시결제)」 두 칸만 보입니다.
-         즉시결제 금액은 계산에만 반영하고, 기록은 💸 즉시결제 기록에서 확인합니다. */
+         즉시결제 금액은 계산에만 반영하고, 기록은 💸 즉시결제 기록에서 확인합니다.
+         이용 기간·결제일을 정해 두었으면 그 기간과 결제일을 그대로 씁니다. */
       document.getElementById("assetFlows").classList.remove("three");
-      const pLabel = effMode() === "cycle" ? "이번 급여" : "이번 달";
+      const pLabel = cardRangeLabel(u.range) || (effMode() === "cycle" ? "이번 급여" : "이번 달");
       setAssetFlow(1, `${pLabel} 사용`, `−${won(u.used)}`, "dn");
-      setAssetFlow(2, "결제 예정금액", won(u.remain), "nt");
+      setAssetFlow(2, u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정금액` : "결제 예정금액", won(u.remain), "nt");
       sub.textContent = [a.name, a.note].filter(Boolean).join(" · ");
     } else {
       document.getElementById("assetFlows").classList.remove("three");
@@ -6236,6 +6318,38 @@ function updateAssetBenefit(){
   box.hidden = false;
 }
 
+/* 카드 이용 기간·결제일 미리보기 — 입력하는 대로 바로 보여 줍니다 */
+function renderCardCyclePreview(){
+  const bsEl = document.getElementById("assetBillStart");
+  const pdEl = document.getElementById("assetPayDay");
+  const bsPrev = document.getElementById("assetBillPrev");
+  const pdPrev = document.getElementById("assetPayPrev");
+  if (!bsEl || !pdEl || !bsPrev || !pdPrev) return;
+  const bs = cardDayNum(bsEl.value, 1, 28);
+  const pd = cardDayNum(pdEl.value, 1, 31);
+  const r = billingRangeFrom(bs, pd, state.view);
+  bsPrev.textContent = !bs
+    ? "기본(조회 기간)"
+    : (bs === 1
+        ? `이달 1일 ~ 말일 (${mdShort(r.start)}~${mdShort(r.end)})`
+        : `전달 ${bs}일 ~ 이달 ${bs - 1}일 (${mdShort(r.start)}~${mdShort(r.end)})`);
+  pdPrev.textContent = pd ? `다음달 ${pd}일 결제 (${mdShort(r.payDate)})` : "미설정";
+}
+/* 이용 기간 시작일은 1~28일, 결제일은 1~31일 — 숫자만 받고 범위를 넘으면 끝 값으로 */
+[["assetBillStart", 28], ["assetPayDay", 31]].forEach(([id, hi]) => {
+  const el = document.getElementById(id);
+  el.addEventListener("input", () => {
+    const digits = el.value.replace(/[^\d]/g, "").slice(0, 2);
+    el.value = digits ? String(Math.min(hi, Number(digits))) : "";
+    renderCardCyclePreview();
+  });
+  el.addEventListener("blur", () => {
+    const digits = el.value.replace(/[^\d]/g, "");
+    el.value = digits ? String(Math.min(hi, Math.max(1, Number(digits)))) : "";
+    renderCardCyclePreview();
+  });
+});
+
 document.getElementById("assetKinds").addEventListener("click", ev => {
   const b = ev.target.closest("[data-group]");
   if (!b) return;
@@ -6400,6 +6514,16 @@ document.getElementById("assetSave").addEventListener("click", () => {
   setCardMetaTarget(savedId, group === "카드" ? target : 0);
   setCardMeta(savedId, { icon: assetDraft.icon, color: assetDraft.color,
                          trackGraph: (!isCardAsset({ group, kind }) && assetDraft.trackGraph) ? true : null });
+  /* 카드 이용 기간(전달 N일~) · 결제일(다음 달 D일) */
+  if (group === "카드"){
+    setCardMeta(savedId, {
+      billStart: cardDayNum(document.getElementById("assetBillStart").value, 1, 28),
+      payDay: cardDayNum(document.getElementById("assetPayDay").value, 1, 31)
+    });
+  } else {
+    const keep = cardMetaOf(savedId);
+    if (keep.billStart || keep.payDay) setCardMeta(savedId, { billStart: null, payDay: null });
+  }
   saveAll();
   closeAssetModal();
   renderAll();
@@ -6511,8 +6635,9 @@ function updatePrepayNote(){
   const u = cardUsageOf(prepayTarget, start, end);
   const amt = Number(document.getElementById("prepayAmt").value.replace(/[^\d]/g, "")) || 0;
   const el = document.getElementById("prepayNote");
-  const pLabel = effMode() === "cycle" ? "이번 급여" : "이번 달";
-  el.textContent = `${pLabel} 사용 ${won(u.used)} · 결제 예정금액 ${won(u.remain)}`
+  const pLabel = cardRangeLabel(u.range) || (effMode() === "cycle" ? "이번 급여" : "이번 달");
+  const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "결제 예정금액";
+  el.textContent = `${pLabel} 사용 ${won(u.used)} · ${payTxt} ${won(u.remain)}`
     + (amt > u.remain ? ` · ${won(amt - u.remain)} 초과 선결제` : "");
 }
 function openPrepayModal(id){
@@ -6926,11 +7051,10 @@ const Overlay = (function(){
      새로고침하거나 다시 열면 또 뜨지 않습니다.
    · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
    ========================================================= */
-const APP_VERSION = "2026-12-01.1";
+const APP_VERSION = "2026-12-04.1";
 const APP_CHANGELOG = [
-  "달력에서 좌우로 밀면 이전 달·다음 달로 넘어갑니다",
-  "통계의 주간·기간 설정이 오늘 날짜를 기준으로 맞춰집니다",
-  "주간 추이 그래프의 날짜 표기를 정리했습니다",
+  "카드마다 이용 기간(전달 25일~이달 24일)과 결제일을 정할 수 있어요",
+  "카드 사용액·결제 예정금액이 그 기간으로 계산되고, 목록에 11/25~12/24 · 1/8 결제 예정처럼 보입니다",
 ];
 const SEEN_VERSION_KEY = "budget_seen_version";
 
