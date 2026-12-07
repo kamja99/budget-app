@@ -6232,6 +6232,10 @@ function openAssetDetail(id){
   assetDetailId = a.id;
   renderAssetDetail();
   document.getElementById("assetDetail").hidden = false;
+  /* 지난번에 내려 둔 자리가 남아 있으면 이 항목 화면이 중간부터 열리므로 맨 위에서 시작합니다
+     (숨은 동안에는 scrollTop 을 바꿔도 먹지 않아 창을 보여 준 뒤에 맞춥니다) */
+  const body = document.getElementById("adBody");
+  if (body) body.scrollTop = 0;
   Overlay.show("assetDetail", closeAssetDetail);
 }
 
