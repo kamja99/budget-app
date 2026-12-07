@@ -885,8 +885,16 @@
   .amAddBtn:active{filter:brightness(.94)}
   .amAddBtn[hidden]{display:none}
   /* ---------- 자산·카드 내역 화면 (항목을 누르면 먼저 열립니다) ---------- */
-  .adCard{padding-top:12px}
-  .adHead{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+  /* 머리(핸들·아이콘·이름·편집·✕)는 창 위에 그대로 두고,
+     그 아래(#adBody)만 스크롤합니다 — 올라가는 요약·버튼은 머리 위쪽
+     경계에서 잘려 머리 뒤로 숨고, 「사용 내역」 줄만 그 경계에 붙어 남습니다. */
+  .adCard{display:flex;flex-direction:column;padding:12px 18px 0;overflow:hidden}
+  #adBody{
+    flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    margin:0 -18px;padding:0 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  .adHead{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex:0 0 auto}
   .adHead .aIcon{width:38px;height:38px;border-radius:12px;font-size:17px}
   .adHeadMain{flex:1 1 auto;min-width:0}
   .adHeadMain b{display:block;font-size:15px;font-weight:800;letter-spacing:-.03em;
@@ -929,8 +937,11 @@
   .adActs{display:flex;gap:8px;margin:10px 0 2px}
   .adActs .amAddBtn{margin:0}
   .adActs .actBtn{flex:0 0 38%}
+  /* 「사용 내역」 줄 — 스크롤 영역 맨 위(top:0)에 붙어 머리 바로 아래에 머뭅니다.
+     불투명 배경으로 밑에서 올라오는 내역을 가리고, 위 테두리가 경계선이 됩니다. */
   .adListHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
-    margin:16px 0 2px;padding-top:12px;border-top:1px solid var(--hair)}
+    position:sticky;top:0;z-index:3;background:#fff;
+    margin:16px -18px 0;padding:12px 18px 4px;border-top:1px solid var(--hair)}
   .adListHead b{font-size:11.5px;font-weight:800;letter-spacing:-.02em;color:#3E4A5A}
   .adListHead span{font-size:10px;font-weight:700;color:#AEB6C0;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
   .adEmpty{padding:18px 0 12px;text-align:center;color:#98A1AD}
@@ -1607,6 +1618,9 @@
     .modalWrap{align-items:center;justify-content:center;padding:24px}
     .modalCard{width:520px;max-width:100%;border-radius:20px;padding:14px 20px 20px;max-height:86dvh}
     .modalCard .handle{display:none}
+    .adCard{padding:14px 20px 0}
+    .adCard #adBody{margin:0 -20px;padding:0 20px 20px}
+    .adCard .adListHead{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
 
     .toast{bottom:40px}
   }
@@ -6196,6 +6210,9 @@ function closeAssetModal(){
    · 이 화면을 연 채로 내역 추가·즉시결제 창을 위에 열고, 닫으면 여기로 돌아옵니다
      (renderAll 이 끝날 때 refreshAssetDetail 로 숫자·목록을 다시 맞춥니다)
    · 「편집」만은 이 화면을 접고 지금의 자산 수정 화면을 엽니다 — 닫으면 자산 목록
+   · 스크롤: 핸들·머리(아이콘·이름·편집·✕)는 .adCard 위에 고정, 그 아래 #adBody 만 스크롤.
+     요약·버튼은 위로 올라가 머리 뒤로 숨고, 「사용 내역」 줄(.adListHead)은
+     position:sticky; top:0 으로 그 경계에 붙어 남습니다 (내역만 그 밑으로 올라감)
    ========================================================= */
 let assetDetailId = null;
 let adEntries = [];
@@ -7279,9 +7296,10 @@ const Overlay = (function(){
      새로고침하거나 다시 열면 또 뜨지 않습니다.
    · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
    ========================================================= */
-const APP_VERSION = "2026-12-07.1";
+const APP_VERSION = "2026-12-07.2";
 const APP_CHANGELOG = [
   "자산·카드에서 항목을 누르면 그 항목의 사용 내역이 먼저 보여요",
+  "내역 화면에서 위의 이름·편집 줄은 그대로 있고, 「사용 내역」 줄 아래 내역만 올라가요",
   "위의 「편집」을 누르면 이름·카드 이용 기간·혜택 기준을 고치는 화면이 열려요",
   "내역 줄을 누르면 그 내역을 바로 고치거나 지울 수 있어요",
 ];
