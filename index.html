@@ -884,6 +884,58 @@
   }
   .amAddBtn:active{filter:brightness(.94)}
   .amAddBtn[hidden]{display:none}
+  /* ---------- 자산·카드 내역 화면 (항목을 누르면 먼저 열립니다) ---------- */
+  .adCard{padding-top:12px}
+  .adHead{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+  .adHead .aIcon{width:38px;height:38px;border-radius:12px;font-size:17px}
+  .adHeadMain{flex:1 1 auto;min-width:0}
+  .adHeadMain b{display:block;font-size:15px;font-weight:800;letter-spacing:-.03em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adHeadMain span{display:block;font-size:10.5px;color:var(--sub);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adEdit{
+    flex:0 0 auto;border:1px solid #E3E6EA;background:#fff;color:#4B5563;font-family:inherit;
+    font-size:11.5px;font-weight:800;letter-spacing:-.01em;padding:7px 12px;border-radius:10px;cursor:pointer;
+  }
+  .adEdit:active{background:#F2F4F6}
+  .adClose{
+    flex:0 0 auto;width:30px;height:30px;border:none;border-radius:50%;background:#F2F4F6;color:#8B95A1;
+    font-family:inherit;font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;padding:0;
+  }
+  .adDual{display:flex;gap:8px;margin:0 0 8px}
+  .adCell{flex:1 1 0;min-width:0;background:#F7F8FA;border-radius:13px;padding:10px 12px 11px}
+  .adCell span{display:block;font-size:10px;font-weight:700;color:#8B95A1;letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adCell b{display:block;font-size:15px;font-weight:800;margin-top:4px;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .adCell b.dn{color:var(--expense)}
+  .adCell em{display:block;font-style:normal;font-size:9.5px;font-weight:700;color:#AEB6C0;margin-top:3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+  .adBal{background:#F7F8FA;border-radius:13px;padding:11px 13px 12px;margin:0 0 8px}
+  .adBal .k{font-size:10.5px;font-weight:700;color:#8B95A1;letter-spacing:-.01em}
+  .adBal .v{font-size:23px;font-weight:800;letter-spacing:-.04em;margin-top:3px;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adBal .v.neg{color:var(--expense)}
+  .adBal .s{font-size:10.5px;font-weight:700;color:#AEB6C0;margin-top:4px;font-variant-numeric:tabular-nums;
+    letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adPnote{font-size:10px;font-weight:700;color:#AEB6C0;letter-spacing:-.01em;margin:0 2px 8px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .adBen{margin:0 0 8px;background:#F7F8FA;border-radius:12px;padding:9px 12px 10px}
+  .adBen .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .adBen .top b{font-size:10.5px;font-weight:800;letter-spacing:-.02em;color:#3E4A5A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adBen .top em{flex:0 0 auto;font-style:normal;font-size:10px;font-weight:700;color:#8B95A1;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums}
+  .adActs{display:flex;gap:8px;margin:10px 0 2px}
+  .adActs .amAddBtn{margin:0}
+  .adActs .actBtn{flex:0 0 38%}
+  .adListHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+    margin:16px 0 2px;padding-top:12px;border-top:1px solid var(--hair)}
+  .adListHead b{font-size:11.5px;font-weight:800;letter-spacing:-.02em;color:#3E4A5A}
+  .adListHead span{font-size:10px;font-weight:700;color:#AEB6C0;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .adEmpty{padding:18px 0 12px;text-align:center;color:#98A1AD}
+  .adEmpty .e{font-size:24px;margin-bottom:6px}
+  .adEmpty p{font-size:11.5px;font-weight:600;line-height:1.5;letter-spacing:-.01em}
   /* 카드 혜택 기준 금액(목표 실적) */
   .cCard{margin-top:2px}
   .cCard[hidden]{display:none}
@@ -2141,6 +2193,22 @@
   </div>
 </div>
 
+<div class="modalWrap" id="assetDetail" hidden>
+  <div class="backdrop" id="assetDetailBackdrop"></div>
+  <div class="modalCard adCard">
+    <div class="handle" style="margin-bottom:8px"></div>
+    <div class="adHead">
+      <span class="aIcon" id="adIcon">🏦</span>
+      <div class="adHeadMain">
+        <b id="adTitle">자산</b>
+        <span id="adSub">—</span>
+      </div>
+      <button class="adEdit" id="adEdit" type="button" title="이름·분류·카드 이용 기간·혜택 기준 고치기">편집</button>
+      <button class="adClose" id="adClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div id="adBody"></div>
+  </div>
+</div>
 <div class="modalWrap" id="assetModal" hidden>
   <div class="backdrop" id="assetBackdrop"></div>
   <div class="modalCard">
@@ -3060,6 +3128,9 @@ function renderAll(){
       renderSheet();
     }
   }
+  /* 자산 내역 화면이 열려 있으면 숫자·목록을 지금 데이터로 다시 맞춥니다
+     (내역 추가·수정·삭제, 설정 저장, 동기화로 데이터가 바뀔 때) */
+  if (typeof assetDetailId !== "undefined" && assetDetailId) refreshAssetDetail();
 }
 
 /* 하단 시트를 펼친 동안에는 위쪽 요약 카드를 '선택한 날짜' 기준으로 보여 줍니다 */
@@ -3228,17 +3299,21 @@ function renderSheet(){
   }
 }
 
-/* 내역 한 줄의 속 내용 — 달력 아래 시트와 일별 리스트가 같은 모양을 씁니다 */
-function entryRowInner(e){
+/* 내역 한 줄의 속 내용 — 달력 아래 시트·일별 리스트·자산 내역 화면이 같은 모양을 씁니다.
+   when 을 넘기면 오른쪽 아래 시간 자리에 그 값을 보여 주고(자산 내역은 날짜+시간),
+   dir(1/−1)을 넘기면 이체 금액을 그 자산 기준으로 +/− 로 보여 줍니다(자산 내역 화면). */
+function entryRowInner(e, when, dir){
+  const h = when || e.t;
   if (e.type === "transfer"){
+    const sign = dir === 1 ? "+" : dir === -1 ? "−" : "";
     return `<div class="emoji trf">⇄</div>
       <div class="rowMain">
         <div class="m">${esc(entryTitle(e))}</div>
         <div class="s">${assetName(e.fromId)}<span class="to">→</span>${assetName(e.toId)}</div>
       </div>
       <div class="rowAmt">
-        <div class="a trf">${nf.format(e.amt)}원</div>
-        <div class="h">${e.t}</div>
+        <div class="a trf">${sign}${nf.format(e.amt)}원</div>
+        <div class="h">${h}</div>
       </div>`;
   }
   const c = catOf(e.type, e.cat);
@@ -3251,7 +3326,7 @@ function entryRowInner(e){
     </div>
     <div class="rowAmt">
       <div class="a ${e.type === "income" ? "inc":"exp"}">${sign}${nf.format(e.amt)}원</div>
-      <div class="h">${e.t}</div>
+      <div class="h">${h}</div>
     </div>`;
 }
 
@@ -4545,7 +4620,7 @@ document.getElementById("assetGroups").addEventListener("click", ev => {
   if (ev.target.closest(".agHandle")) return;
   const row = ev.target.closest(".assetRow[data-asset]");
   if (!row || suppressRowClick) return;
-  openAssetModal(row.dataset.asset);
+  openAssetDetail(row.dataset.asset);
 });
 
 document.getElementById("orderToggle").addEventListener("click", () => setSorting(!sorting));
@@ -6110,6 +6185,154 @@ function closeAssetModal(){
   resetAssetDelete();
   Overlay.hide("assetModal");
 }
+
+/* =========================================================
+   자산·카드 내역 화면 — 목록에서 항목을 누르면 먼저 이 화면이 열립니다
+   ---------------------------------------------------------
+   · 위: 항목 아이콘·이름, 오른쪽 「편집」 (지금의 자산 수정 화면을 위에 엽니다)
+   · 요약: 카드는 이번 이용 기간 사용액 · 결제 예정금액 · 결제일 · 혜택 진행,
+           통장·현금·저축·투자·보험은 현재 잔액(추이 계좌는 평가금액)
+   · 아래: 이 항목으로 기록된 내역 전체(최신순) — 줄을 누르면 그 내역 수정
+   · 이 화면을 연 채로 내역 추가·즉시결제·편집 창을 위에 열고, 닫으면 여기로 돌아옵니다
+     (renderAll 이 끝날 때 refreshAssetDetail 로 숫자·목록을 다시 맞춥니다)
+   ========================================================= */
+let assetDetailId = null;
+let adEntries = [];
+
+/* 이 자산으로 기록된 내역 — 내역의 결제수단이 이 자산이거나,
+   이체의 출금·입금 계좌가 이 자산인 것. 최신(날짜·시간) 순. */
+function assetEntriesOf(id){
+  return cur().data
+    .filter(e => e.type === "transfer" ? (e.fromId === id || e.toId === id) : e.acct === id)
+    .slice()
+    .sort((x, y) => (y.d + (y.t || "")).localeCompare(x.d + (x.t || "")));
+}
+
+function openAssetDetail(id){
+  const a = assetById(id);
+  if (!a) return;
+  assetDetailId = a.id;
+  renderAssetDetail();
+  document.getElementById("assetDetail").hidden = false;
+  Overlay.show("assetDetail", closeAssetDetail);
+}
+
+function closeAssetDetail(){
+  const wrap = document.getElementById("assetDetail");
+  if (!wrap || wrap.hidden) return;
+  wrap.hidden = true;
+  assetDetailId = null;
+  Overlay.hide("assetDetail");
+}
+
+/* 다른 창에서 수정·추가·삭제한 뒤 이 화면의 숫자·목록을 다시 맞춥니다 */
+function refreshAssetDetail(){
+  if (!assetDetailId) return;
+  if (!assetById(assetDetailId)){ closeAssetDetail(); return; }
+  renderAssetDetail();
+}
+
+/* 자산 관련 창(즉시결제·잔액 맞추기)을 마친 뒤 돌아갈 곳 —
+   내역 화면에서 바로 열었으면 그 화면을 새로 그리고, 설정 화면에서 열었으면 설정 화면을 다시 엽니다. */
+function afterAssetChild(a, fromDetail){
+  if (!a || !assetById(a.id)) return;
+  if (fromDetail) refreshAssetDetail();
+  else openAssetModal(a.id);
+}
+
+function renderAssetDetail(){
+  const a = assetById(assetDetailId);
+  if (!a){ closeAssetDetail(); return; }
+
+  const color = assetColor(a);
+  const ic = document.getElementById("adIcon");
+  ic.textContent = assetIcon(a);
+  ic.style.background = color + "1A";
+  ic.style.color = color;
+  document.getElementById("adTitle").textContent = a.name;
+  document.getElementById("adSub").textContent = [a.group, a.note].filter(Boolean).join(" · ") || "내역";
+
+  const {start, end} = currentRange();
+  adEntries = assetEntriesOf(a.id);
+  const card = isCardAsset(a);
+
+  let sum = "", headTitle = "전체 내역", headMeta = `${nf.format(adEntries.length)}건`;
+  if (card){
+    const u = cardUsageOf(a, start, end);
+    const per = cardRangeLabel(u.range);
+    const rangeTxt = per || `${mdShort(start)}~${mdShort(end)}`;
+    const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "";
+    sum = `<div class="adDual">
+        <div class="adCell"><span>${per ? "이용 기간 사용" : "이번 기간 사용"}</span>
+          <b class="dn">${won(u.used)}</b><em>${rangeTxt}</em></div>
+        <div class="adCell"><span>결제 예정금액</span>
+          <b>${won(u.remain)}</b>${payTxt ? `<em>${payTxt}</em>` : ""}</div>
+      </div>`;
+    if (u.prepaid) sum += `<div class="adPnote">💸 즉시결제 ${won(u.prepaid)} 반영${u.over ? ` · 초과 ${won(u.over)}` : ""}</div>`;
+    const b = cardBenefit(a, start, end);
+    if (b) sum += `<div class="adBen">
+        <div class="top"><b>혜택 기준 ${won(b.target)}</b>
+          <em>${b.done ? `달성! +${won(b.extra)}` : `${won(b.used)} · ${won(b.left)} 남음`}</em></div>
+        <div class="aBar"><i class="${b.done ? "ok" : ""}" style="width:${b.pct}%"></i></div>
+      </div>`;
+    headTitle = "사용 내역";
+    if (u.range.custom){
+      const inPer = adEntries.filter(e => inRange(e.d, u.range.start, u.range.end)).length;
+      headMeta = `${nf.format(adEntries.length)}건 · 이번 기간 ${nf.format(inPer)}건`;
+    }
+  } else {
+    const bal = balanceOf(a);
+    const {up, down} = flowsInRange(a, start, end);
+    sum = `<div class="adBal">
+        <div class="k">${isTracked(a) ? "현재 평가금액" : "현재 잔액"}</div>
+        <div class="v ${bal < 0 ? "neg" : ""}">${won(bal)}</div>
+        ${(up || down) ? `<div class="s">이번 기간 입금 +${won(up)} · 출금 −${won(down)}</div>` : ""}
+      </div>`;
+  }
+
+  const acts = `<div class="adActs">
+      <button class="amAddBtn" type="button" data-ad="add">＋ 내역 추가</button>
+      ${card ? `<button class="actBtn" type="button" data-ad="prepay">💸 즉시결제</button>` : ""}
+    </div>`;
+
+  const rows = adEntries.map((e, i) => {
+    const d = parseKey(e.d);
+    const when = `${d.getMonth() + 1}/${d.getDate()} ${e.t || ""}`.trim();
+    /* 이체는 이 항목 기준으로 들어온 돈인지 나간 돈인지 +/− 로 */
+    const dir = e.type === "transfer" ? (e.toId === a.id ? 1 : -1) : null;
+    return `<button type="button" class="row rowBtn" data-adentry="${i}">${entryRowInner(e, when, dir)}</button>`;
+  }).join("");
+
+  const list = adEntries.length
+    ? `<div class="adList">${rows}</div>`
+    : `<div class="adEmpty"><div class="e">🧾</div><p>이 항목에 기록된 내역이 없어요.<br>위의 「＋ 내역 추가」로 첫 내역을 넣어 보세요.</p></div>`;
+
+  document.getElementById("adBody").innerHTML = sum + acts +
+    `<div class="adListHead"><b>${headTitle}</b><span>${headMeta}</span></div>` + list;
+}
+
+document.getElementById("adBody").addEventListener("click", ev => {
+  const act = ev.target.closest("[data-ad]");
+  if (act){
+    const a = assetById(assetDetailId);
+    if (!a) return;
+    if (act.dataset.ad === "add") openAddFromAsset(a);
+    else if (act.dataset.ad === "prepay") openPrepayModal(a.id, true);
+    return;
+  }
+  const row = ev.target.closest("[data-adentry]");
+  if (!row) return;
+  const e = adEntries[Number(row.dataset.adentry)];
+  if (e) openEntryModal(e);
+});
+document.getElementById("adEdit").addEventListener("click", () => {
+  const id = assetDetailId;
+  if (!id) return;
+  closeAssetDetail();          /* 내역 화면을 접고 지금의 설정 화면을 엽니다 */
+  openAssetModal(id);
+});
+document.getElementById("adClose").addEventListener("click", closeAssetDetail);
+document.getElementById("assetDetailBackdrop").addEventListener("click", closeAssetDetail);
 function renderAssetKinds(){
   document.getElementById("assetKinds").innerHTML = ASSET_GROUPS.map(g =>
     `<button class="chip ${assetDraft.group === g ? "on" : ""}" data-group="${g}">${GROUP_STYLE[g].e} ${g}</button>`).join("");
@@ -6617,7 +6840,7 @@ document.getElementById("adjustSave").addEventListener("click", () => {
   saveAll();
   closeAdjustModal(false);
   renderAll();
-  openAssetModal(a.id);
+  if (assetById(a.id)) openAssetModal(a.id);
   showToast(`${a.name} 잔액 ${won(actual)}로 맞췄어요`);
 });
 
@@ -6625,6 +6848,7 @@ document.getElementById("adjustSave").addEventListener("click", () => {
    카드 즉시결제(선결제) — 출금 통장 → 카드 이체로 바로 기록
    ========================================================= */
 let prepayTarget = null, prepayFrom = null;
+let prepayFromDetail = false;   /* 자산 내역 화면에서 바로 연 즉시결제인가 */
 
 function prepaySourcePool(){
   return ASSETS.filter(a => !isCardAsset(a) && a.payable !== false);
@@ -6640,7 +6864,7 @@ function updatePrepayNote(){
   el.textContent = `${pLabel} 사용 ${won(u.used)} · ${payTxt} ${won(u.remain)}`
     + (amt > u.remain ? ` · ${won(amt - u.remain)} 초과 선결제` : "");
 }
-function openPrepayModal(id){
+function openPrepayModal(id, fromDetail){
   const a = assetById(id);
   if (!a) return;
   const pool = prepaySourcePool();
@@ -6649,6 +6873,7 @@ function openPrepayModal(id){
     return;
   }
   prepayTarget = a;
+  prepayFromDetail = !!fromDetail;
   prepayFrom = pool[0].id;
   document.getElementById("prepaySub").textContent = `${a.name}로 이체하면 즉시결제로 집계돼요.`;
   document.getElementById("prepayAmt").value = "";
@@ -6662,10 +6887,11 @@ function openPrepayModal(id){
 }
 function closePrepayModal(reopen){
   document.getElementById("prepayModal").hidden = true;
-  const a = prepayTarget;
+  const a = prepayTarget, fromDetail = prepayFromDetail;
   prepayTarget = null;
+  prepayFromDetail = false;
   Overlay.hide("prepayModal");
-  if (reopen && a) openAssetModal(a.id);
+  if (reopen && a) afterAssetChild(a, fromDetail);
 }
 document.getElementById("prepayFromChips").addEventListener("click", ev => {
   const b = ev.target.closest("[data-from]");
@@ -6682,6 +6908,7 @@ document.getElementById("prepayBackdrop").addEventListener("click", () => closeP
 document.getElementById("prepaySave").addEventListener("click", () => {
   const a = prepayTarget;
   if (!a) return;
+  const fromDetail = prepayFromDetail;
   const amt = Number(document.getElementById("prepayAmt").value.replace(/[^\d]/g, ""));
   if (!amt){ document.getElementById("prepayAmt").focus(); return; }
   const src = assetById(prepayFrom);
@@ -6696,7 +6923,7 @@ document.getElementById("prepaySave").addEventListener("click", () => {
   saveAll();
   closePrepayModal(false);
   renderAll();
-  openAssetModal(a.id);
+  afterAssetChild(a, fromDetail);
   showToast(`${src.name} → ${a.name} ${won(amt)} 즉시결제로 기록했어요`);
 });
 document.getElementById("assetAdjustBtn").addEventListener("click", () => {
@@ -7051,10 +7278,11 @@ const Overlay = (function(){
      새로고침하거나 다시 열면 또 뜨지 않습니다.
    · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
    ========================================================= */
-const APP_VERSION = "2026-12-04.1";
+const APP_VERSION = "2026-12-07.1";
 const APP_CHANGELOG = [
-  "카드마다 이용 기간(전달 25일~이달 24일)과 결제일을 정할 수 있어요",
-  "카드 사용액·결제 예정금액이 그 기간으로 계산되고, 목록에 11/25~12/24 · 1/8 결제 예정처럼 보입니다",
+  "자산·카드에서 항목을 누르면 그 항목의 사용 내역이 먼저 보여요",
+  "위의 「편집」을 누르면 이름·카드 이용 기간·혜택 기준을 고치는 화면이 열려요",
+  "내역 줄을 누르면 그 내역을 바로 고치거나 지울 수 있어요",
 ];
 const SEEN_VERSION_KEY = "budget_seen_version";
 
