@@ -150,6 +150,10 @@
   }
   .livingBar i.over{background:var(--expense)}
   .living.over{box-shadow:0 2px 8px rgba(23,30,45,.05),0 0 0 1.5px rgba(240,68,82,.28) inset}
+  /* 생활비 카드 아래에 함께 붙는 다른 카테고리 예산 — 생활비와 같은 모양으로 */
+  .xbuds{margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
+  .xbuds[hidden]{display:none}
+  .xb + .xb{margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
 
   /* ---------- 달력 ---------- */
   .calCard{
@@ -1179,6 +1183,31 @@
   .budgetCats .chip{gap:3px}
   .budgetCatsNote{margin:7px 2px 0;font-size:10.5px;line-height:1.5;color:#8B95A1;letter-spacing:-.01em}
 
+  /* 예산 설정 — 다른 카테고리 예산 목록·편집 */
+  .xbBlock{margin:2px 0 14px;padding-top:12px;border-top:1px solid var(--hair)}
+  .xbList{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .xbList:empty{display:none}
+  .xbItem{display:flex;align-items:center;gap:8px;border:1px solid #E9EBEF;border-radius:12px;padding:9px 10px 9px 12px;background:#fff}
+  .xbItemMain{flex:1 1 auto;min-width:0;border:none;background:none;font-family:inherit;text-align:left;cursor:pointer;padding:0;color:inherit}
+  .xbItemMain b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .xbItemMain span{display:block;font-size:10.5px;font-weight:700;color:#8B95A1;margin-top:2px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .xbItemDel{flex:0 0 auto;border:none;background:#F5F6F8;color:#98A1AD;font-family:inherit;font-size:10.5px;font-weight:800;padding:6px 9px;border-radius:8px;cursor:pointer;letter-spacing:-.01em}
+  .xbItemDel.armed{background:#FDEEF0;color:#D63A48}
+  .xbAdd{width:100%;border:1.5px dashed #D9DEE4;background:#fff;color:#6B7684;font-family:inherit;font-size:12px;font-weight:800;padding:10px 0;border-radius:12px;cursor:pointer;letter-spacing:-.02em}
+  .xbAdd:active{background:#F6F8F9}
+  .xbAdd[hidden]{display:none}
+  .xbEditor{margin-top:8px;border:1px solid #E9EBEF;border-radius:14px;padding:12px 12px 10px;background:#FBFBFC}
+  .xbEditor[hidden]{display:none}
+  .xbEditor .textInput{margin-bottom:10px}
+  .xbEditor .amountField{margin-bottom:10px}
+  .xbEditor .amountField input{font-size:22px;height:32px;line-height:32px}
+  .xbSubs{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  .xbSubRow{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+  .xbSubRow .xbSubK{font-size:11px;font-weight:800;color:#6B7684;margin-right:2px}
+  .xbEditBtns{display:flex;gap:6px;margin-top:2px}
+  .xbEditBtns .saveBtn{flex:1 1 auto;width:auto;padding:11px 0;font-size:13px}
+  .xbEditBtns .ghostBtn{flex:0 0 auto;padding:11px 14px;font-size:12.5px;border-radius:14px}
+
   /* 장부 목록 · 시트 연동 창의 시트 상태 칩 */
   .lsChip{
     flex:0 0 auto;font-size:9px;font-weight:800;letter-spacing:-.01em;padding:2px 5px;border-radius:6px;
@@ -1705,7 +1734,7 @@
   <div class="living" id="livingCard">
     <div class="livingTop">
       <div class="livingTitle"><span id="liveTitle">이번 주 생활비</span> <em id="liveRange">11/23–11/29</em></div>
-      <button class="gearBtn" id="budgetBtn" aria-label="생활비 예산 수정" title="예산 수정">
+      <button class="gearBtn" id="budgetBtn" aria-label="예산 설정" title="예산 설정">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M3.6 7.5h9.2M18.2 7.5h2.2M3.6 16.5h3.4M12.2 16.5h8.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
           <circle cx="15.5" cy="7.5" r="2.2" stroke="currentColor" stroke-width="1.9"/>
@@ -1718,6 +1747,7 @@
       <span class="of" id="liveOf">/ 150,000원 · 0% 사용</span>
     </div>
     <div class="livingBar"><i id="liveFill" style="width:0%"></i></div>
+    <div class="xbuds" id="extraBudgets" hidden></div>
   </div>
 
   <div class="calCard" id="calCard">
@@ -2107,7 +2137,7 @@
   <div class="backdrop" id="budgetBackdrop"></div>
   <div class="modalCard">
     <div class="handle" style="margin-bottom:8px"></div>
-    <h2>생활비 예산</h2>
+    <h2>예산 설정</h2>
     <div class="modalDate" id="budgetHint">월요일~일요일, 한 주 동안 쓰는 생활비예요. 언제든 바꿀 수 있어요.</div>
     <div class="fLabel">예산 기준</div>
     <div class="segType" id="budgetModeSeg">
@@ -2136,6 +2166,28 @@
       <div class="fLabel">예산에 포함할 카테고리<span class="fHint">여러 개 고를 수 있어요</span></div>
       <div class="chips budgetCats" id="budgetCats"></div>
       <p class="budgetCatsNote" id="budgetCatsNote"></p>
+    </div>
+    <div class="xbBlock" id="xbBlock">
+      <div class="fLabel">다른 카테고리 예산<span class="fHint">생활비와 따로 계산해요</span></div>
+      <div class="xbList" id="xbList"></div>
+      <button type="button" class="xbAdd" id="xbAdd">＋ 다른 카테고리 예산 추가</button>
+      <div class="xbEditor" id="xbEditor" hidden>
+        <input class="textInput" id="xbName" type="text" placeholder="이름 (비워 두면 카테고리 이름)" aria-label="예산 이름" autocomplete="off">
+        <div class="amountField">
+          <input id="xbAmount" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="예산 금액" />
+          <span>원</span>
+        </div>
+        <div class="fLabel">포함할 카테고리<span class="fHint">여러 개 고를 수 있어요</span></div>
+        <div class="chips budgetCats" id="xbCats"></div>
+        <div id="xbSubsBlock" hidden>
+          <div class="fLabel">세부 항목<span class="fHint">고르지 않으면 카테고리 전체</span></div>
+          <div class="xbSubs" id="xbSubs"></div>
+        </div>
+        <div class="xbEditBtns">
+          <button type="button" class="saveBtn" id="xbEditSave">추가</button>
+          <button type="button" class="ghostBtn" id="xbEditCancel">취소</button>
+        </div>
+      </div>
     </div>
     <button class="saveBtn" id="budgetSave">저장</button>
   </div>
@@ -2630,6 +2682,16 @@ function removeSub(type, k, name){
   if (i < 0) return false;
   c.subs.splice(i, 1);
   if (c.subIcons) delete c.subIcons[name];
+  /* 다른 카테고리 예산에 이 세부 항목이 들어 있었으면 함께 뺍니다 */
+  if (type === "expense" && Array.isArray(settings.extraBudgets))
+    settings.extraBudgets = normalizeExtraBudgets(settings.extraBudgets.map(b => {
+      const arr = (b && b.subs && Array.isArray(b.subs[k])) ? b.subs[k] : null;
+      if (!arr || arr.indexOf(name) < 0) return b;
+      const subs = Object.assign({}, b.subs);
+      subs[k] = arr.filter(s => s !== name);
+      if (!subs[k].length) delete subs[k];
+      return Object.assign({}, b, { subs });
+    }));
   return true;
 }
 /* 세부 카테고리 이름을 바꾸면 그 이름으로 적힌 내역도 함께 옮깁니다 */
@@ -2644,6 +2706,15 @@ function renameSub(type, k, from, to, icon){
     if (c.subs.indexOf(v) >= 0) return false;
     c.subs[i] = v;
     cur().data.forEach(e => { if (e.type === type && e.cat === k && e.sub === from) e.sub = v; });
+    /* 다른 카테고리 예산의 세부 항목 이름도 함께 옮깁니다 */
+    if (type === "expense" && Array.isArray(settings.extraBudgets))
+      settings.extraBudgets = normalizeExtraBudgets(settings.extraBudgets.map(b => {
+        const arr = (b && b.subs && Array.isArray(b.subs[k])) ? b.subs[k] : null;
+        if (!arr || arr.indexOf(from) < 0) return b;
+        const subs = Object.assign({}, b.subs);
+        subs[k] = arr.map(s => s === from ? v : s).filter((s, i2, a) => a.indexOf(s) === i2);
+        return Object.assign({}, b, { subs });
+      }));
   }
   const ic = firstEmoji(icon) || oldIcon;
   if (c.subIcons || ic){ c.subIcons = c.subIcons || {}; delete c.subIcons[from]; if (ic) c.subIcons[v] = ic; }
@@ -2672,6 +2743,14 @@ function renameCat(type, from, to, icon, color){
     settings.livingCat = v;
   if (type === "expense" && Array.isArray(settings.livingCats) && settings.livingCats.indexOf(from) >= 0)
     settings.livingCats = settings.livingCats.map(k => k === from ? v : k).filter((k, i, a) => a.indexOf(k) === i);
+  /* 다른 카테고리 예산이 이 카테고리를 세고 있으면 새 이름으로 따라갑니다 */
+  if (type === "expense" && Array.isArray(settings.extraBudgets))
+    settings.extraBudgets = normalizeExtraBudgets(settings.extraBudgets.map(b => {
+      if (!b || (b.cats || []).indexOf(from) < 0) return b;
+      const subs = Object.assign({}, b.subs || {});
+      if (subs[from]){ subs[v] = subs[from]; delete subs[from]; }
+      return Object.assign({}, b, { cats: b.cats.map(k => k === from ? v : k), subs });
+    }));
   if (state.statCat === from) state.statCat = v;
   if (state.trendCat === from) state.trendCat = v;
   return true;
@@ -2684,6 +2763,14 @@ function removeCat(type, k){
   if (type === "expense" && k === settings.livingCat) settings.livingCat = "";
   if (type === "expense" && Array.isArray(settings.livingCats))
     settings.livingCats = settings.livingCats.filter(x => x !== k);
+  /* 다른 카테고리 예산에서도 이 카테고리를 뺍니다 (함께 세던 카테고리가 모두 없어지면 항목도 정리) */
+  if (type === "expense" && Array.isArray(settings.extraBudgets))
+    settings.extraBudgets = normalizeExtraBudgets(settings.extraBudgets.map(b => {
+      if (!b || (b.cats || []).indexOf(k) < 0) return b;
+      const subs = Object.assign({}, b.subs || {});
+      delete subs[k];
+      return Object.assign({}, b, { cats: b.cats.filter(x => x !== k), subs });
+    }));
   if (state.statCat === k) state.statCat = null;
   if (state.trendCat === k) state.trendCat = null;
   return true;
@@ -3015,6 +3102,101 @@ function budgetStateIn(start, end, budget, mode){
            pct: budget ? Math.round(spent / budget * 100) : 0, over: left < 0 };
 }
 
+/* ---------- 다른 카테고리 예산 (생활비와 따로) ----------
+   「생활비」 예산은 그대로 두고, 다른 지출 카테고리(예: 생활비 외 지출)를
+   따로 묶어서 각각의 예산·남은 금액을 봅니다.
+   · 항목은 settings.extraBudgets(배열)에 남고 시트 `설정` 탭의
+     extra_budgets(JSON)로 기기 사이에도 같이 갑니다(Apps Script 재배포 불필요).
+   · 항목 모양: { id, name, amount, cats:[카테고리명], subs:{ 카테고리명:[세부명] } }
+     name 은 비워도 되고(그때는 카테고리 이름으로 표시), subs 는 고른 세부 항목이
+     있을 때만 씁니다 — 고른 세부 항목이 없으면 그 카테고리 지출 전체를 셉니다.
+   · 기간은 생활비 예산과 같은 기준(livingRange — 주별/월별·월급 기간 등)을 따릅니다. */
+function normalizeExtraBudgets(src){
+  let arr = src;
+  if (typeof arr === "string"){
+    try{ arr = JSON.parse(arr); }catch(e){ arr = []; }
+  }
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(arr) ? arr : []).forEach(x => {
+    if (!x || typeof x !== "object") return;
+    const cats = (Array.isArray(x.cats) ? x.cats : [])
+      .map(k => String(k || "").trim()).filter(Boolean)
+      .filter((k, i, a) => a.indexOf(k) === i);
+    if (!cats.length) return;
+    let id = String(x.id || "").trim() || newId("x");
+    while (seen.has(id)) id = newId("x");
+    seen.add(id);
+    const subs = {};
+    if (x.subs && typeof x.subs === "object" && !Array.isArray(x.subs)){
+      cats.forEach(k => {
+        const list = Array.isArray(x.subs[k])
+          ? x.subs[k].map(s => String(s || "").trim()).filter(Boolean) : [];
+        const uniq = list.filter((s, i, a) => a.indexOf(s) === i);
+        if (uniq.length) subs[k] = uniq;
+      });
+    }
+    const row = {
+      id,
+      name: String(x.name || "").trim(),
+      amount: Math.max(0, Math.round(Number(x.amount) || 0)),
+      cats
+    };
+    if (Object.keys(subs).length) row.subs = subs;
+    out.push(row);
+  });
+  return out;
+}
+const extraBudgetsOf = () => (Array.isArray(settings.extraBudgets) ? settings.extraBudgets : []);
+/* 카드·목록에 보여 줄 이름 — 이름을 비워 두었으면 고른 카테고리 이름으로 */
+function extraBudgetLabel(b){
+  if (b && b.name) return b.name;
+  return ((b && b.cats) || []).map(k => {
+    const c = catOf("expense", k);
+    return `${c.e || "•"} ${k}`;
+  }).join(" · ");
+}
+/* 시트 `설정` 탭의 extra_budgets 값 읽기 — 키가 없거나 비었거나 깨졌으면 present:false */
+function parseExtraBudgetsSetting(st){
+  const raw = st ? st.extra_budgets : undefined;
+  if (raw === undefined || raw === null || raw === "") return { present: false, list: [] };
+  let arr = raw;
+  if (typeof arr === "string"){
+    try{ arr = JSON.parse(arr); }catch(e){ return { present: false, list: [] }; }
+  }
+  if (!Array.isArray(arr)) return { present: false, list: [] };
+  return { present: true, list: normalizeExtraBudgets(arr) };
+}
+/* 무엇을 세는지 짧게: 「👊 생활비 외 지출(🐶둥이·사치요)」 처럼 */
+function extraBudgetBasis(b){
+  return ((b && b.cats) || []).map(k => {
+    const c = catOf("expense", k);
+    const subs = (b.subs && Array.isArray(b.subs[k])) ? b.subs[k] : [];
+    const nm = `${c.e || "•"} ${k}`;
+    return subs.length ? `${nm}(${subs.join("·")})` : nm;
+  }).join(" · ");
+}
+function extraBudgetState(b, range){
+  const r = range || livingRange();
+  const sk = iso(r.start), ek = iso(r.end);
+  const p = ledgerById("personal");
+  const cats = Array.isArray(b.cats) ? b.cats : [];
+  const subsMap = (b.subs && typeof b.subs === "object") ? b.subs : {};
+  const spent = (p ? p.data : [])
+    .filter(e => {
+      if (e.type !== "expense" || e.d < sk || e.d > ek || isAdjustCat(e.cat)) return false;
+      if (cats.indexOf(e.cat) < 0) return false;
+      const subs = Array.isArray(subsMap[e.cat]) ? subsMap[e.cat] : [];
+      if (subs.length && subs.indexOf(e.sub || "") < 0) return false;
+      return true;
+    })
+    .reduce((s, e) => s + e.amt, 0);
+  const budget = Math.max(0, Number(b.amount) || 0);
+  const left = budget - spent;
+  return { start: r.start, end: r.end, mode: r.mode, spent, budget, left,
+           pct: budget ? Math.round(spent / budget * 100) : 0, over: left < 0 };
+}
+
 /* ---------- 자산 계산 (오늘까지) ---------- */
 function balanceOf(a){
   /* 평가금액 추이를 쓰는 계좌는 가장 최근 평가금액이 잔액의 기준이 돼요.
@@ -3194,7 +3376,7 @@ function renderLiving(){
   document.getElementById("liveRange").textContent =
     `${mdShort(s.start)}–${mdShort(s.end)}`;
   const btn = document.getElementById("budgetBtn");
-  btn.setAttribute("aria-label", (s.mode === "month" ? "이번 달" : "이번 주") + " 생활비 예산 수정");
+  btn.setAttribute("aria-label", (s.mode === "month" ? "이번 달" : "이번 주") + " 예산 설정");
   card.classList.toggle("over", s.over);
   leftEl.classList.toggle("over", s.over);
   leftEl.textContent = won(Math.abs(s.left));
@@ -3203,6 +3385,31 @@ function renderLiving(){
   const fill = document.getElementById("liveFill");
   fill.style.width = Math.max(0, Math.min(100, s.pct)) + "%";
   fill.classList.toggle("over", s.over);
+  renderExtraBudgets();
+}
+
+/* 생활비 카드 아래에 붙는 다른 카테고리 예산 — 하나도 없으면 카드에 아무것도 붙지 않습니다 */
+function renderExtraBudgets(){
+  const box = document.getElementById("extraBudgets");
+  if (!box) return;
+  const list = extraBudgetsOf();
+  if (!cur().living || !list.length){ box.hidden = true; box.innerHTML = ""; return; }
+  const r = livingRange();
+  box.hidden = false;
+  box.innerHTML = list.map(b => {
+    const s = extraBudgetState(b, r);
+    const w = Math.max(0, Math.min(100, s.pct));
+    return `<div class="xb">
+        <div class="livingTop">
+          <div class="livingTitle"><span>${esc(extraBudgetLabel(b))}</span> <em>${mdShort(s.start)}–${mdShort(s.end)}</em></div>
+        </div>
+        <div class="livingMid">
+          <b${s.over ? ' class="over"' : ''}>${won(Math.abs(s.left))}</b><span class="st">${s.over ? "초과" : "남음"}</span>
+          <span class="of">/ ${won(s.budget)} · ${won(s.spent)} 사용</span>
+        </div>
+        <div class="livingBar"><i${s.over ? ' class="over"' : ''} style="width:${w}%"></i></div>
+      </div>`;
+  }).join("");
 }
 
 function dayTotals(dateKey){
@@ -6003,7 +6210,9 @@ function openBudgetModal(){
     amt: { week: Number(settings.weekBudget) || 0, month: Number(settings.monthBudget) || 0 },
     cats: livingCatsOf(cur()).slice()
   };
+  xbDraft = null; xbDelArmed = null;
   renderBudgetModal();
+  renderExtraBudgetSettings();
   document.getElementById("budgetModal").hidden = false;
   Overlay.show("budgetModal", closeBudgetModal);
 }
@@ -6090,6 +6299,164 @@ document.getElementById("budgetCats").addEventListener("click", ev => {
     budgetDraft.cats.push(k);
   }
   renderBudgetModal();
+});
+
+/* ---------- 다른 카테고리 예산 설정 (예산 설정 창 안) ---------- */
+let xbDraft = null;     /* 고치거나 새로 추가하는 항목 { id, name, amount, cats, subs } */
+let xbDelArmed = null;  /* 삭제 두 번 누르기 */
+
+function renderExtraBudgetSettings(){
+  const list = extraBudgetsOf();
+  const box = document.getElementById("xbList");
+  if (box){
+    box.innerHTML = list.map(b => {
+      const armed = xbDelArmed === b.id;
+      const amt = won(Number(b.amount) || 0);
+      const hasSubs = !!(b.subs && Object.keys(b.subs).some(k => Array.isArray(b.subs[k]) && b.subs[k].length));
+      const sub = (!b.name && !hasSubs) ? amt : `${amt} · ${extraBudgetBasis(b)}`;
+      return `<div class="xbItem">
+          <button type="button" class="xbItemMain" data-xedit="${esc(b.id)}">
+            <b>${esc(extraBudgetLabel(b))}</b>
+            <span>${esc(sub)}</span>
+          </button>
+          <button type="button" class="xbItemDel ${armed ? "armed" : ""}" data-xdel="${esc(b.id)}">${armed ? "정말 삭제" : "삭제"}</button>
+        </div>`;
+    }).join("");
+  }
+  const addBtn = document.getElementById("xbAdd");
+  if (addBtn) addBtn.hidden = !!xbDraft;
+  const ed = document.getElementById("xbEditor");
+  if (ed) ed.hidden = !xbDraft;
+  if (xbDraft) renderXbEditor();
+}
+
+/* 편집 칸 — 이름·금액·카테고리(여러 개)와, 고른 카테고리에 세부 항목이 있으면 세부 항목까지 */
+function renderXbEditor(){
+  const d = xbDraft;
+  if (!d) return;
+  document.getElementById("xbName").value = d.name || "";
+  const amtEl = document.getElementById("xbAmount");
+  amtEl.value = d.amount ? nf.format(d.amount) : "";
+  document.getElementById("xbEditSave").textContent = d.id ? "수정" : "추가";
+  const cats = (cur().cats.expense || []).filter(c => !isAdjustCat(c.k));
+  document.getElementById("xbCats").innerHTML = cats.map(c => {
+    const on = d.cats.indexOf(c.k) >= 0;
+    return `<button type="button" class="chip ${on ? "on" : ""}" data-xbcat="${esc(c.k)}" aria-pressed="${on}">${esc(c.e || "•")} ${esc(c.k)}</button>`;
+  }).join("") || `<div class="cmEmpty">지출 카테고리가 없어요.</div>`;
+  const rows = [];
+  d.cats.forEach(k => {
+    const c = catObjOf("expense", k);
+    const subs = (c && Array.isArray(c.subs)) ? c.subs : [];
+    if (!subs.length) return;
+    const picked = (d.subs && Array.isArray(d.subs[k])) ? d.subs[k] : [];
+    rows.push(`<div class="xbSubRow" data-xbsubcat="${esc(k)}">
+        <span class="xbSubK">${esc(c.e || "•")} ${esc(k)}</span>
+        ${subs.map(s => {
+          const ic = subIconOf("expense", k, s);
+          const on = picked.indexOf(s) >= 0;
+          return `<button type="button" class="chip ${on ? "on" : ""}" data-xbsub="${esc(s)}" aria-pressed="${on}">${ic ? esc(ic) + " " : ""}${esc(s)}</button>`;
+        }).join("")}
+      </div>`);
+  });
+  document.getElementById("xbSubsBlock").hidden = !rows.length;
+  document.getElementById("xbSubs").innerHTML = rows.join("");
+}
+
+function openXbEditor(b){
+  xbDelArmed = null;
+  xbDraft = b
+    ? { id: b.id, name: b.name || "", amount: Number(b.amount) || 0,
+        cats: (b.cats || []).slice(),
+        subs: JSON.parse(JSON.stringify(b.subs || {})) }
+    : { id: "", name: "", amount: 0, cats: [], subs: {} };
+  renderExtraBudgetSettings();
+  const ed = document.getElementById("xbEditor");
+  if (ed && ed.scrollIntoView) ed.scrollIntoView({ block: "nearest" });
+}
+
+function saveXbDraft(){
+  const d = xbDraft;
+  if (!d) return;
+  d.name = document.getElementById("xbName").value.trim();
+  d.amount = Number(document.getElementById("xbAmount").value.replace(/[^\d]/g, "")) || 0;
+  if (!d.amount){ showToast("예산 금액을 넣어 주세요", true); document.getElementById("xbAmount").focus(); return; }
+  if (!d.cats.length){ showToast("포함할 카테고리를 하나 이상 골라 주세요", true); return; }
+  const row = { id: d.id || newId("x"), name: d.name, amount: d.amount, cats: d.cats.slice() };
+  const subs = {};
+  d.cats.forEach(k => {
+    const arr = (d.subs && Array.isArray(d.subs[k])) ? d.subs[k] : [];
+    if (arr.length) subs[k] = arr.slice();
+  });
+  if (Object.keys(subs).length) row.subs = subs;
+  const list = extraBudgetsOf().slice();
+  const i = list.findIndex(x => x.id === row.id);
+  if (i >= 0) list[i] = row; else list.push(row);
+  settings.extraBudgets = normalizeExtraBudgets(list);
+  const edited = i >= 0;
+  xbDraft = null; xbDelArmed = null;
+  saveAll();
+  renderExtraBudgetSettings();
+  renderExtraBudgets();
+  showToast(edited ? "예산을 수정했어요" : "예산을 추가했어요");
+}
+
+document.getElementById("xbList").addEventListener("click", ev => {
+  const ed = ev.target.closest("[data-xedit]");
+  if (ed){
+    const b = extraBudgetsOf().find(x => x.id === ed.dataset.xedit);
+    if (b) openXbEditor(b);
+    return;
+  }
+  const del = ev.target.closest("[data-xdel]");
+  if (!del) return;
+  const id = del.dataset.xdel;
+  if (xbDelArmed !== id){ xbDelArmed = id; renderExtraBudgetSettings(); return; }
+  settings.extraBudgets = normalizeExtraBudgets(extraBudgetsOf().filter(x => x.id !== id));
+  xbDelArmed = null;
+  if (xbDraft && xbDraft.id === id) xbDraft = null;
+  saveAll();
+  renderExtraBudgetSettings();
+  renderExtraBudgets();
+  showToast("예산을 삭제했어요");
+});
+document.getElementById("xbAdd").addEventListener("click", () => openXbEditor(null));
+document.getElementById("xbEditCancel").addEventListener("click", () => {
+  xbDraft = null; xbDelArmed = null; renderExtraBudgetSettings();
+});
+document.getElementById("xbEditSave").addEventListener("click", saveXbDraft);
+document.getElementById("xbName").addEventListener("input", ev => {
+  if (xbDraft) xbDraft.name = ev.target.value;
+});
+document.getElementById("xbAmount").addEventListener("input", ev => {
+  const digits = ev.target.value.replace(/[^\d]/g, "");
+  ev.target.value = digits ? nf.format(Number(digits)) : "";
+  if (xbDraft) xbDraft.amount = digits ? Number(digits) : 0;
+});
+document.getElementById("xbCats").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-xbcat]");
+  if (!b || !xbDraft) return;
+  const k = b.dataset.xbcat;
+  const i = xbDraft.cats.indexOf(k);
+  if (i >= 0){
+    xbDraft.cats.splice(i, 1);
+    if (xbDraft.subs) delete xbDraft.subs[k];
+  } else {
+    xbDraft.cats.push(k);
+  }
+  xbDelArmed = null;
+  renderXbEditor();
+});
+document.getElementById("xbSubs").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-xbsub]");
+  if (!b || !xbDraft) return;
+  const row = b.closest("[data-xbsubcat]");
+  if (!row) return;
+  const k = row.dataset.xbsubcat, s = b.dataset.xbsub;
+  const arr = Array.isArray(xbDraft.subs[k]) ? xbDraft.subs[k].slice() : [];
+  const i = arr.indexOf(s);
+  if (i >= 0) arr.splice(i, 1); else arr.push(s);
+  if (arr.length) xbDraft.subs[k] = arr; else delete xbDraft.subs[k];
+  renderXbEditor();
 });
 
 /* ---------- 통장·카드 추가/수정 ---------- */
@@ -7300,12 +7667,12 @@ const Overlay = (function(){
      새로고침하거나 다시 열면 또 뜨지 않습니다.
    · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
    ========================================================= */
-const APP_VERSION = "2026-12-07.2";
+const APP_VERSION = "2026-12-29.1";
 const APP_CHANGELOG = [
-  "자산·카드에서 항목을 누르면 그 항목의 사용 내역이 먼저 보여요",
-  "내역 화면에서 위의 이름·편집 줄은 그대로 있고, 「사용 내역」 줄 아래 내역만 올라가요",
-  "위의 「편집」을 누르면 이름·카드 이용 기간·혜택 기준을 고치는 화면이 열려요",
-  "내역 줄을 누르면 그 내역을 바로 고치거나 지울 수 있어요",
+  "생활비 말고 다른 카테고리도 예산을 따로 정할 수 있어요",
+  "생활비 카드의 톱니바퀴를 눌러 예산 설정을 열고 「＋ 다른 카테고리 예산 추가」로 카테고리·세부 항목을 골라요",
+  "추가한 예산은 생활비 카드 아래에 남은 금액과 사용 막대로 함께 보여요",
+  "예산 설정에서 추가한 예산의 이름·금액·카테고리를 고치거나 지울 수 있어요",
 ];
 const SEEN_VERSION_KEY = "budget_seen_version";
 
@@ -7343,8 +7710,9 @@ const LEGACY_DATA_KEY = "budget-app:v1";
 const LEGACY_SET_KEY = "budget-app:settings:v2";
 let settings = { weekBudget: 150000, payday: 25, cardMeta: {},
                  budgetMode: "week", monthBudget: 600000, monthType: "full", monthStartDay: 1,
-                 livingCat: LIVING_CAT, livingCats: [] };
-                 /* livingCat: 예전 이름 하나짜리 값(호환용) · livingCats: 예산에 넣는 카테고리 목록 */
+                 livingCat: LIVING_CAT, livingCats: [], extraBudgets: [] };
+                 /* livingCat: 예전 이름 하나짜리 값(호환용) · livingCats: 예산에 넣는 카테고리 목록
+                    extraBudgets: 생활비와 따로 세는 다른 카테고리 예산 목록 */
 /* model 6 — 시트에서 예전 cat_config 가 내려와도 새 기본 수입 카테고리를
    이번 실행에서 한 번은 반영하기 위한 표시 */
 let NEED_INCOME_MIGRATION = false;
@@ -7358,6 +7726,7 @@ function persistLocal(){
       monthType: settings.monthType, monthStartDay: settings.monthStartDay,
       livingCat: settings.livingCat,
       livingCats: Array.isArray(settings.livingCats) ? settings.livingCats : [],
+      extraBudgets: normalizeExtraBudgets(settings.extraBudgets),
       ledgers: LEDGERS
     }));
   }catch(e){}
@@ -7454,6 +7823,7 @@ function loadAll(){
         if (typeof s.livingCat === "string") settings.livingCat = s.livingCat.trim();
         settings.livingCats = Array.isArray(s.livingCats)
           ? s.livingCats.map(k => String(k || "").trim()).filter(Boolean) : [];
+        settings.extraBudgets = normalizeExtraBudgets(s.extraBudgets);
         if (s.active && LEDGERS.some(l => l.id === s.active)) state.ledger = s.active;
         /* v4 이전 저장값은 자산 목록만 새 6구분 기본값으로 바꿔 줍니다 (내역은 그대로) */
         if (Number(s.model) < 4){
@@ -7745,6 +8115,8 @@ function sheetSettings(localIds, link){
     /* 생활비 예산이 세는 카테고리 (기본 「생활비」) — 예전 단일 값과 목록을 함께 보냅니다 */
     living_cat: String(settings.livingCat || LIVING_CAT),
     living_cats: JSON.stringify(Array.isArray(settings.livingCats) ? settings.livingCats : []),
+    /* 다른 카테고리 예산 목록(JSON) — 시트 설정 탭에 칸 하나로 오갑니다 */
+    extra_budgets: JSON.stringify(normalizeExtraBudgets(settings.extraBudgets)),
     /* 카테고리 전체 구성(이름·아이콘·색·세부) — 시트 '설정' 탭에 JSON 한 칸으로 저장 */
     cat_config: JSON.stringify(cats),
     cat_subs: JSON.stringify(subs)
@@ -7973,6 +8345,10 @@ function applyRemote(remote, opts){
       settings.livingCats = arr.map(k => String(k || "").trim()).filter(Boolean)
         .filter((k, i, a) => a.indexOf(k) === i);
   }
+  /* 다른 카테고리 예산 — 시트에 이 칸이 없거나 비어 있으면 이 기기 값을 그대로 두고,
+     값이 있으면("[]" 처럼 모두 지운 경우 포함) 그대로 반영합니다. */
+  const parsedXb = parseExtraBudgetsSetting(st);
+  if (parsedXb.present) settings.extraBudgets = parsedXb.list;
   /* 카드별 혜택 기준 금액(목표 실적)·아이콘·색·추이 — 설정 탭의 card_meta(JSON)
      시트 값을 그대로 덮어쓰지 않고, 이 기기에서 바꿔 아직 올리지 못한 항목은 남깁니다. */
   const parsedMeta = parseCardMetaSetting(st);
@@ -8344,6 +8720,9 @@ function rememberSyncBase(t, rows, opts){
     ledgers: rowSigMap(r.ledgers, ledgerRowSig),
     assets:  rowSigMap(r.assets, assetRowSig),
     entries: entries,
+    /* 다른 카테고리 예산도 마지막으로 시트와 맞춘 모습을 남깁니다 —
+       이 기기에서 바꿨는지(다른 기기 값을 덮어쓰지 않게) 가리는 기준입니다. */
+    extraBudgets: sigOf(normalizeExtraBudgets(settings.extraBudgets)),
     at: new Date().toISOString()
   };
   saveSyncConfig();
@@ -8500,13 +8879,33 @@ async function pushBaseMerged(t, manual){
   payload.ledgers = merged.ledgers;
   payload.assets = merged.assets;
   payload.entries = merged.entries;
+  /* 다른 카테고리 예산 — 행처럼 시트 최신과 이 기기의 변경을 맞춥니다.
+     · 이 기기에서 바꿨으면(base 와 다르면) 이 기기 값
+     · 바꾼 게 없으면 시트 값(있을 때) — 다른 기기에서 바꾼 값을 그대로 받아들입니다
+     · 시트에 아직 이 칸이 없으면 이 기기 값을 올립니다 */
+  const xbBase = (SYNC.base && SYNC.base[t.key]) ? SYNC.base[t.key].extraBudgets : undefined;
+  const localXb = normalizeExtraBudgets(settings.extraBudgets);
+  const remoteXb = parseExtraBudgetsSetting(data.settings);
+  const localXbSig = sigOf(localXb);
+  const localXbChanged = xbBase !== undefined && xbBase !== localXbSig;
+  let finalXb, xbDirty = false;
+  if (localXbChanged){
+    finalXb = localXb;
+    xbDirty = !remoteXb.present || sigOf(remoteXb.list) !== localXbSig;
+  } else if (remoteXb.present){
+    finalXb = remoteXb.list;
+  } else {
+    finalXb = localXb;
+    xbDirty = localXb.length > 0 && xbBase !== localXbSig;
+  }
+  payload.settings.extra_budgets = JSON.stringify(normalizeExtraBudgets(finalXb));
   const metaRows = await prepareCardMetaForPush(t, payload, data);
   const changed = !sameRowSet(merged.ledgers, remoteL, ledgerRowSig)
                || !sameRowSet(merged.assets, remoteA, assetRowSig)
                || !sameRowSet(merged.entries, remoteE, entryRowSig);
   let saved = false;
   const sigChanged = SYNC.sigs[t.key] !== undefined && sigNow !== SYNC.sigs[t.key];
-  if (changed || cardMetaPendingOf(t.ids).any || sigChanged){
+  if (changed || cardMetaPendingOf(t.ids).any || sigChanged || xbDirty){
     const r = await syncApi("save", payload, t);
     rememberPushedCardMeta(t, metaRows);
     SYNC.lastAt = r.savedAt || new Date().toISOString();
