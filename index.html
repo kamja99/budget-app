@@ -256,6 +256,14 @@
   .aVal b{display:block;font-size:14px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
   .aVal b.neg{color:var(--expense)}
   .aVal span{display:block;font-size:9.5px;color:#AEB6C0;margin-top:2px}
+  /* 카드 이용 기간이 설정된 카드 — 이번 결제분·다음 결제분 두 줄 */
+  .aCycList{display:block;margin-top:4px}
+  .aCyc{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .aCyc + .aCyc{margin-top:2px}
+  .aCycK{min-width:0;font-size:10.5px;font-weight:600;color:var(--sub);letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .aCycV{flex:0 0 auto;font-size:12.5px;font-weight:800;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
   .addAsset{
     width:100%;margin-top:10px;padding:12px 0;border-radius:14px;border:1px dashed #DDE1E6;background:#fff;
     color:#6B7684;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:-.01em;
@@ -846,6 +854,40 @@
     width:100%;border:none;border-radius:14px;background:var(--accent);color:var(--accent-ink);
     font-family:inherit;font-size:14px;font-weight:800;padding:14px 0;cursor:pointer;letter-spacing:-.02em;
   }
+  .saveBtn:disabled{background:#E9EBEF;color:#AEB6C0;cursor:default}
+  /* ---------- 카드 즉시결제: 결제분 선택 · 총액/이용 건별 결제 ---------- */
+  #prepayTargetWrap[hidden], #prepayModeWrap[hidden],
+  #prepayTotalBox[hidden], #prepayItemsBox[hidden]{display:none}
+  .pT{display:inline-flex;align-items:baseline;gap:4px}
+  .pT b{font-weight:800}
+  .pT em{font-style:normal;font-size:10px;font-weight:700;color:#AEB6C0;letter-spacing:-.01em}
+  .pT.on em{color:var(--theme)}
+  .pListHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 2px}
+  .pAllBtn{display:inline-flex;align-items:center;gap:7px;border:none;background:transparent;padding:4px 0;
+    font-family:inherit;font-size:12px;font-weight:800;color:#3E4A5A;cursor:pointer;letter-spacing:-.01em}
+  .pListHead > span{font-size:10.5px;font-weight:700;color:#AEB6C0;font-variant-numeric:tabular-nums}
+  .pCheck{width:20px;height:20px;border-radius:7px;border:1.5px solid #D5DAE1;background:#fff;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;transition:background .12s ease,border-color .12s ease}
+  .pCheck i{display:block;width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;
+    transform:rotate(-45deg) translateY(-1px);opacity:0}
+  .pItem.on .pCheck, .pAllBtn.on .pCheck{background:var(--theme);border-color:var(--theme)}
+  .pItem.on .pCheck i, .pAllBtn.on .pCheck i{opacity:1}
+  .pList{max-height:44dvh;overflow-y:auto;margin:0 0 8px;border-top:1px solid var(--hair);
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .pItem{width:100%;display:flex;align-items:center;gap:10px;border:none;background:transparent;padding:10px 2px;
+    font-family:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:0}
+  .pItem + .pItem{border-top:1px solid #F7F8F9}
+  .pItem:active{background:#F7F8FA}
+  .pIMain{flex:1 1 auto;min-width:0}
+  .pIMain b{display:block;font-size:12.5px;font-weight:700;letter-spacing:-.02em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pIMain em{display:block;font-style:normal;font-size:10px;font-weight:600;color:var(--sub);margin-top:2px;
+    letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pIAmt{flex:0 0 auto;font-size:13px;font-weight:800;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pEmpty{padding:22px 0;text-align:center;font-size:12px;font-weight:600;color:#98A1AD}
+  .pHint{font-size:10px;font-weight:600;color:#AEB6C0;line-height:1.45;letter-spacing:-.01em;margin:0 0 10px}
+  .pHint[hidden]{display:none}
   /* ---------- 업데이트 안내 (새 버전을 처음 연 기기에 한 번) ---------- */
   .updBadge{
     display:inline-block;margin-top:4px;padding:3px 9px;border-radius:99px;background:#E8F2F0;
@@ -933,6 +975,20 @@
     letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .adPnote{font-size:10px;font-weight:700;color:#AEB6C0;letter-spacing:-.01em;margin:0 2px 8px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  /* 카드 이용 기간이 설정된 카드: 결제분별 요약 블록 (이번·다음) */
+  .adCyc{background:#F7F8FA;border-radius:13px;padding:10px 12px 11px;margin:0 0 8px}
+  .adCycHead{display:flex;align-items:baseline;gap:6px;margin:0 0 7px}
+  .adCycHead b{font-size:12px;font-weight:800;letter-spacing:-.02em;color:#191F28;white-space:nowrap}
+  .adCycHead span{min-width:0;font-size:10.5px;font-weight:700;color:#8B95A1;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adCycHead em{flex:0 0 auto;margin-left:auto;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:-.02em;
+    color:var(--theme-ink);background:var(--theme-soft);border-radius:99px;padding:3px 7px;line-height:1.1;white-space:nowrap}
+  .adCyc .adDual{margin:0}
+  .adCyc .adCell{background:#fff;padding:8px 10px 9px}
+  .adCyc .adCell b{font-size:14.5px}
+  .adCyc .adCell b.nt{color:#191F28}
+  .adCyc .adPnote{margin:5px 2px 0;white-space:normal}
+  #prepayNote{white-space:pre-line}
   .adBen{margin:0 0 8px;background:#F7F8FA;border-radius:12px;padding:9px 12px 10px}
   .adBen .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
   .adBen .top b{font-size:10.5px;font-weight:800;letter-spacing:-.02em;color:#3E4A5A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2404,12 +2460,33 @@
     <div class="handle" style="margin-bottom:8px"></div>
     <h2>카드 즉시결제</h2>
     <div class="modalDate" id="prepaySub">—</div>
+    <div id="prepayTargetWrap" hidden>
+      <div class="fLabel">결제할 결제분</div>
+      <div class="chips" id="prepayTargetChips"></div>
+    </div>
+    <div id="prepayModeWrap" hidden>
+      <div class="fLabel">결제 방식</div>
+      <div class="segType" id="prepayModeSeg">
+        <button type="button" data-pmode="total">총 이용금액 결제</button>
+        <button type="button" data-pmode="items">이용 건별 결제</button>
+      </div>
+    </div>
     <div class="fLabel">출금 통장</div>
     <div class="chips" id="prepayFromChips"></div>
-    <div class="fLabel">즉시결제 금액</div>
-    <div class="amountField">
-      <input id="prepayAmt" inputmode="numeric" placeholder="0" autocomplete="off" />
-      <span>원</span>
+    <div id="prepayTotalBox">
+      <div class="fLabel">즉시결제 금액</div>
+      <div class="amountField">
+        <input id="prepayAmt" inputmode="numeric" placeholder="0" autocomplete="off" />
+        <span>원</span>
+      </div>
+    </div>
+    <div id="prepayItemsBox" hidden>
+      <div class="pListHead">
+        <button type="button" class="pAllBtn" id="prepayAll" aria-pressed="false"><span class="pCheck"><i></i></span>전체선택</button>
+        <span id="prepayCount">0건</span>
+      </div>
+      <div class="pList" id="prepayItems"></div>
+      <p class="pHint" id="prepayHint" hidden></p>
     </div>
     <p class="note" style="padding:0 0 14px" id="prepayNote">—</p>
     <button class="saveBtn" id="prepaySave">즉시결제로 기록</button>
@@ -4310,16 +4387,131 @@ const cardRangeLabel = r => (r && r.custom) ? `${mdShort(r.start)}~${mdShort(r.e
 /* 카드로 나간 지출 / 카드로 들어온 이체(즉시결제)를 이번 기간 기준으로 모읍니다.
    은행 → 카드 이체를 하면 그 금액이 바로 즉시결제로 집계됩니다.
    카드에 이용 기간이 설정돼 있으면 그 기간(전달 N일~이달 N-1일)으로 모읍니다. */
-function cardUsageOf(a, start, end){
-  const range = cardBillingRange(a, start, end);
+/* ---------- 카드 즉시결제: 이용 건별 결제(정산) 기록 ----------
+   settings.cardSettled = { cardId: { e: { entryId: {tr, at} }, c: { "시작~끝": [ {tr, amt, at} ] } } }
+   · e: 이용 건별 결제로 정산한 지출 건 → 그 지출 건이 속한 이용 기간에서 빠짐
+   · c: 총액 결제를 특정 결제분(이용 기간)에 연결 → 그 기간에서 빠짐
+   · tr: 짝이 되는 카드 이체(즉시결제) 내역 id. 그 이체가 지워지면 연결도 효력이 없습니다.
+   시트 설정 탭의 card_settled(JSON)로 기기 사이에 오갑니다. */
+function normalizeCardSettled(src){
+  const out = {};
+  if (!src || typeof src !== "object") return out;
+  Object.keys(src).forEach(cardId => {
+    const r = src[cardId];
+    if (!r || typeof r !== "object") return;
+    const e = {}, c = {};
+    if (r.e && typeof r.e === "object"){
+      Object.keys(r.e).forEach(eid => {
+        const v = r.e[eid];
+        const tr = (typeof v === "string") ? v : (v && v.tr);
+        if (!eid || !tr) return;
+        e[eid] = { tr: String(tr), at: (v && v.at) ? String(v.at) : "" };
+      });
+    }
+    if (r.c && typeof r.c === "object"){
+      Object.keys(r.c).forEach(ck => {
+        const arr = Array.isArray(r.c[ck]) ? r.c[ck] : [];
+        const rows = [];
+        arr.forEach(v => {
+          if (!v || !v.tr) return;
+          const amt = Math.round(Number(v.amt) || 0);
+          if (amt <= 0) return;
+          rows.push({ tr: String(v.tr), amt, at: v.at ? String(v.at) : "" });
+        });
+        if (rows.length) c[ck] = rows;
+      });
+    }
+    if (Object.keys(e).length || Object.keys(c).length) out[cardId] = { e, c };
+  });
+  return out;
+}
+function cardSettledOf(cardId){
+  const all = (settings.cardSettled && typeof settings.cardSettled === "object") ? settings.cardSettled : {};
+  const r = all[cardId];
+  return r ? { e: r.e || {}, c: r.c || {} } : { e: {}, c: {} };
+}
+/* 지금 장부에 실제로 있는 카드 이체(즉시결제)와 연결된 정산 기록만 유효하게 모읍니다.
+   지출 건이나 이체가 지워져 생긴 고아 ID 는 조용히 무시합니다. */
+function cardSettleState(a){
+  const rec = cardSettledOf(a && a.id);
+  const trs = new Set();
+  cur().data.forEach(e => { if (e && e.id && e.type === "transfer" && e.toId === a.id) trs.add(e.id); });
+  const entries = {};
+  Object.keys(rec.e).forEach(eid => {
+    const v = rec.e[eid];
+    if (v && trs.has(v.tr)) entries[eid] = v;
+  });
+  const cycles = {};
+  Object.keys(rec.c).forEach(ck => {
+    const rows = (rec.c[ck] || []).filter(v => v && trs.has(v.tr) && v.amt > 0);
+    if (rows.length) cycles[ck] = rows;
+  });
+  return { entries, cycles };
+}
+function ensureCardSettled(cardId){
+  settings.cardSettled = normalizeCardSettled(settings.cardSettled);
+  const all = settings.cardSettled;
+  if (!all[cardId]) all[cardId] = { e: {}, c: {} };
+  if (!all[cardId].e) all[cardId].e = {};
+  if (!all[cardId].c) all[cardId].c = {};
+  return all[cardId];
+}
+const cardCycleKey = r => `${iso(r.start)}~${iso(r.end)}`;
+/* 시트 설정 탭의 card_settled 값 읽기 */
+function parseCardSettledSetting(st){
+  const raw = st ? st.card_settled : undefined;
+  if (raw === undefined || raw === null || raw === "") return { present:false, list:{} };
+  try{
+    const obj = (typeof raw === "string") ? JSON.parse(raw) : raw;
+    return { present:true, list: normalizeCardSettled(obj) };
+  }catch(e){ return { present:false, list:{} }; }
+}
+/* 두 기기의 card_settled 합치기 — 연결 기록은 합집합(같은 이체 tr 이면 하나만) */
+function mergeCardSettled(a, b){
+  const A = normalizeCardSettled(a), B = normalizeCardSettled(b), out = {};
+  const ids = new Set(Object.keys(A).concat(Object.keys(B)));
+  ids.forEach(id => {
+    const e = {}, c = {};
+    [A[id], B[id]].forEach(r => {
+      if (!r) return;
+      Object.keys(r.e || {}).forEach(eid => { if (!e[eid]) e[eid] = r.e[eid]; });
+      Object.keys(r.c || {}).forEach(ck => {
+        const have = c[ck] = c[ck] || [];
+        (r.c[ck] || []).forEach(v => { if (!have.some(x => x.tr === v.tr && x.amt === v.amt)) have.push(v); });
+      });
+    });
+    if (Object.keys(e).length || Object.keys(c).length) out[id] = { e, c };
+  });
+  return out;
+}
+
+function cardUsageInRange(a, range){
   const s = iso(range.start), e2 = iso(range.end);
-  let used = 0, prepaid = 0;
+  /* 이용 기간이 설정된 카드만 건별·결제분별 정산 기록을 반영합니다.
+     설정이 없는 카드는 예전처럼 같은 기간의 모든 이체를 즉시결제로 뺍니다. */
+  const st = cardBillStartOf(a) ? cardSettleState(a) : { entries: {}, cycles: {} };
+  const linkedTr = new Set();
+  Object.keys(st.entries).forEach(eid => linkedTr.add(st.entries[eid].tr));
+  Object.keys(st.cycles).forEach(ck => st.cycles[ck].forEach(v => linkedTr.add(v.tr)));
+  let used = 0, prepaid = 0, settled = 0;
   cur().data.forEach(e => {
     if (e.d < s || e.d > e2) return;
-    if (e.type === "expense" && e.acct === a.id) used += e.amt;
-    else if (e.type === "transfer" && e.toId === a.id) prepaid += e.amt;
+    if (e.type === "expense" && e.acct === a.id){
+      used += e.amt;
+      if (st.entries[e.id]) settled += e.amt;      /* 이용 건별 결제로 정산한 지출 건 */
+    } else if (e.type === "transfer" && e.toId === a.id){
+      if (!linkedTr.has(e.id)) prepaid += e.amt;   /* 건별·결제분 연결이 없는 일반 즉시결제 */
+    }
   });
-  return { used, prepaid, remain: Math.max(0, used - prepaid), over: Math.max(0, prepaid - used), range };
+  /* 총액 결제를 이 결제분(기간)에 연결한 기록 */
+  let cyclePaid = 0;
+  (st.cycles[cardCycleKey(range)] || []).forEach(v => { cyclePaid += v.amt; });
+  const paid = prepaid + settled + cyclePaid;
+  return { used, prepaid, settled, cyclePaid, paid,
+           remain: Math.max(0, used - paid), over: Math.max(0, paid - used), range };
+}
+function cardUsageOf(a, start, end){
+  return cardUsageInRange(a, cardBillingRange(a, start, end));
 }
 
 /* 카드: 이번 기간 사용액 · 즉시결제 · 결제 예정금액 · 결제 예정일 */
@@ -4327,6 +4519,65 @@ function cardDueOf(a, start, end){
   const u = cardUsageOf(a, start, end);
   return { due: u.remain, remain: u.remain, used: u.used, prepaid: u.prepaid, over: u.over,
            date: u.range.payDate || null, range: u.range };
+}
+
+/* 카드 이용 기간(billStart)이 설정된 카드 — 기준 달에 끝나는 결제분(이번 결제분)과
+   그다음 달에 끝나는 결제분(다음 결제분)을 함께 계산합니다.
+   예) billStart 25 · payDay 8, 기준 달 2026-12 →
+     1차 1/8 결제분 · 11/25~12/24  /  2차 2/8 결제분 · 12/25~1/24
+   설정이 없는 카드는 null — 예전처럼 조회 기간 하나만 씁니다. */
+function cardBillingCycles(a, baseStart, baseEnd){
+  const bs = cardBillStartOf(a), pd = cardPayDayOf(a);
+  if (!bs) return null;
+  const base = baseEnd || baseStart || state.view;
+  const y = base.getFullYear(), m = base.getMonth();
+  const mk = mm => cardUsageInRange(a,
+    Object.assign({ custom: true }, billingRangeFrom(bs, pd, new Date(y, mm, 1))));
+  return [mk(m), mk(m + 1)];
+}
+/* "1/8 결제분 · 11/25~12/24" — 결제일이 없으면 "11/25~12/24" */
+function cardCycleLabel(c){
+  const per = cardRangeLabel(c.range);
+  return c.range.payDate ? `${mdShort(c.range.payDate)} 결제분 · ${per}` : per;
+}
+/* "1/8 결제분" — 결제일이 없으면 기간으로 */
+function cardCycleName(c, i){
+  return c.range.payDate ? `${mdShort(c.range.payDate)} 결제분` : (i === 0 ? "이번 결제분" : "다음 결제분");
+}
+/* 오늘 날짜가 속한 이용 기간 — 즉시결제가 어느 결제분에 반영되는지 안내할 때 씁니다 */
+function cardCycleAt(a, day){
+  const bs = cardBillStartOf(a);
+  if (!bs) return null;
+  const d = day || today;
+  const y = d.getFullYear(), m = d.getMonth();
+  const pd = cardPayDayOf(a);
+  const inThis = d.getDate() >= bs;
+  const start = inThis ? dayOfMonth(y, m, bs) : dayOfMonth(y, m - 1, bs);
+  const end = inThis ? dayOfMonth(y, m + 1, bs - 1) : dayOfMonth(y, m, bs - 1);
+  const r = { billStart: bs, payDay: pd, start, end, custom: true,
+              payDate: pd ? dayOfMonth(y, inThis ? m + 2 : m + 1, pd) : null };
+  return cardUsageInRange(a, r);
+}
+/* 카드 부채(결제 예정금액) — 이용 기간이 설정된 카드는 이번·다음 결제분의 합 */
+function cardDebtOf(a, start, end){
+  const cyc = cardBillingCycles(a, start, end);
+  if (cyc) return cyc.reduce((s, c) => s + c.remain, 0);
+  return cardDueOf(a, start, end).due;
+}
+/* 그룹 요약·상단 부채에 붙일 짧은 결제분 이름 — 예) "1/8·2/8 결제분" */
+function cardCyclePayNote(items, start, end){
+  let has = false, allPay = true, pays = [];
+  (items || []).filter(isCardAsset).forEach(a => {
+    const cyc = cardBillingCycles(a, start, end);
+    if (!cyc) return;
+    has = true;
+    cyc.forEach(c => {
+      if (!c.range.payDate) allPay = false;
+      else if (!pays.includes(mdShort(c.range.payDate))) pays.push(mdShort(c.range.payDate));
+    });
+  });
+  if (!has) return "";
+  return (allPay && pays.length) ? `${pays.join("·")} 결제분` : "이번·다음 결제분";
 }
 
 /* 카드별 혜택 기준 금액(목표 실적) — settings.cardMeta 에 카드 id별로 저장되고
@@ -4612,13 +4863,20 @@ function benefitLine(b){
      혜택 기준 금액을 정해 두었으면 얇은 진행 막대와 달성 상태를 붙입니다.
      (즉시결제·초과는 계산에만 반영하고 줄에는 쓰지 않습니다 — 상세 화면에서 확인) */
 function assetRowHtml(a, start, end){
-  let sub = "", val = "", extra = "", trend = "";
+  let sub = "", val = "", extra = "", trend = "", cycles = "";
   if (isCardAsset(a)){
-    const u = cardUsageOf(a, start, end);
-    const per = cardRangeLabel(u.range);
-    sub = per ? `${per} 사용 ${won(u.used)}` : `사용 ${won(u.used)}`;
-    const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "결제 예정금액";
-    val = `<b>${won(u.remain)}</b><span>${payTxt}</span>`;
+    const cyc = cardBillingCycles(a, start, end);
+    if (cyc){
+      /* 이용 기간이 설정된 카드: 이번 결제분·다음 결제분을 두 줄로 나눠 보여 줍니다 */
+      cycles = `<span class="aCycList">${cyc.map(c => `
+          <span class="aCyc"><span class="aCycK">${esc(cardCycleLabel(c))}</span><b class="aCycV">${won(c.remain)}</b></span>`).join("")}
+        </span>`;
+    } else {
+      const u = cardUsageOf(a, start, end);
+      sub = `사용 ${won(u.used)}`;
+      const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "결제 예정금액";
+      val = `<b>${won(u.remain)}</b><span>${payTxt}</span>`;
+    }
     const b = cardBenefit(a, start, end);
     if (b){
       extra = `<span class="aBar"><i class="${b.done ? "ok" : ""}" style="width:${b.pct}%"></i></span>
@@ -4640,10 +4898,11 @@ function assetRowHtml(a, start, end){
       <span class="aMain">
         <span class="aName">${esc(a.name)}</span>
         ${sub ? `<span class="aSub">${esc(sub)}</span>` : ""}
+        ${cycles}
         ${trend}
         ${extra}
       </span>
-      <span class="aVal">${val}</span>
+      ${val ? `<span class="aVal">${val}</span>` : ""}
       <span class="agHandle" data-item-handle="${a.id}" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>`;
 }
@@ -4651,10 +4910,14 @@ function assetRowHtml(a, start, end){
 function groupBlockHtml(g, start, end){
   const items = ASSETS.filter(a => a.group === g);
   const isCard = g === "카드";
-  const sum = items.reduce((s,a) => s + (isCard ? cardUsageOf(a, start, end).remain : balanceOf(a)), 0);
+  const sum = items.reduce((s,a) => s + (isCard ? cardDebtOf(a, start, end) : balanceOf(a)), 0);
+  const payNote = isCard ? cardCyclePayNote(items, start, end) : "";
+  const note = isCard
+    ? `${items.length}장 · ${payNote ? "결제 예정 합계" : "결제 예정금액"} ${won(sum)}`
+    : `${items.length}곳 · ${won(sum)}`;
   return `<div class="agBlock" data-group="${g}">
     <div class="agHead">
-      <b>${g}</b><span class="agNote">${items.length}${isCard ? "장 · 결제 예정금액 " : "곳 · "}${won(sum)}</span>
+      <b>${g}</b><span class="agNote">${note}</span>
       <span class="agHandle" data-group-handle="${g}" aria-hidden="true"><i></i><i></i><i></i></span>
     </div>
     <div class="agRows">${items.map(a => assetRowHtml(a, start, end)).join("")}</div>
@@ -4674,13 +4937,14 @@ function renderAssets(){
   const groups = orderedGroups();
   const cards = ASSETS.filter(isCardAsset);
   const assetTotal = ASSETS.filter(a => !isCardAsset(a)).reduce((s,a) => s + balanceOf(a), 0);
-  const debt = cards.reduce((s,a) => s + cardDueOf(a, start, end).due, 0);
+  const debt = cards.reduce((s,a) => s + cardDebtOf(a, start, end), 0);
   const net = assetTotal - debt;
+  const payNote = cardCyclePayNote(cards, start, end);
 
   document.getElementById("totalAsset").textContent = won(net);
   document.getElementById("totalAsset").classList.toggle("neg", net < 0);
   document.getElementById("totalAssetSub").textContent =
-    `자산 ${won(assetTotal)} − 부채 ${won(debt)} · ${mdLabel(today)} 기준`;
+    `자산 ${won(assetTotal)} − 부채 ${won(debt)}${payNote ? ` (${payNote})` : ""} · ${mdLabel(today)} 기준`;
 
   document.getElementById("assetHint").textContent = sorting
     ? "항목을 꾹 눌러 끌면 순서가 바뀝니다"
@@ -6647,17 +6911,30 @@ function renderAssetDetail(){
 
   let sum = "", headTitle = "전체 내역", headMeta = `${nf.format(adEntries.length)}건`;
   if (card){
-    const u = cardUsageOf(a, start, end);
-    const per = cardRangeLabel(u.range);
-    const rangeTxt = per || `${mdShort(start)}~${mdShort(end)}`;
-    const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "";
-    sum = `<div class="adDual">
-        <div class="adCell"><span>${per ? "이용 기간 사용" : "이번 기간 사용"}</span>
-          <b class="dn">${won(u.used)}</b><em>${rangeTxt}</em></div>
-        <div class="adCell"><span>결제 예정금액</span>
-          <b>${won(u.remain)}</b>${payTxt ? `<em>${payTxt}</em>` : ""}</div>
-      </div>`;
-    if (u.prepaid) sum += `<div class="adPnote">💸 즉시결제 ${won(u.prepaid)} 반영${u.over ? ` · 초과 ${won(u.over)}` : ""}</div>`;
+    const cyc = cardBillingCycles(a, start, end);
+    const u = cyc ? cyc[0] : cardUsageOf(a, start, end);
+    if (cyc){
+      /* 이용 기간이 설정된 카드: 이번 결제분·다음 결제분을 블록 두 개로 나눠 보여 줍니다 */
+      sum = cyc.map((c, i) => `<div class="adCyc">
+          <div class="adCycHead"><b>${cardCycleName(c, i)}</b><span>${cardRangeLabel(c.range)}</span><em>${i === 0 ? "이번 결제" : "다음 결제"}</em></div>
+          <div class="adDual">
+            <div class="adCell"><span>사용</span><b class="dn">${won(c.used)}</b></div>
+            <div class="adCell"><span>결제 예정</span><b class="nt">${won(c.remain)}</b></div>
+          </div>
+          ${c.paid ? `<div class="adPnote">💸 즉시결제 ${won(c.paid)} 반영${c.over ? ` · 초과 ${won(c.over)}` : ""}</div>` : ""}
+        </div>`).join("");
+    } else {
+      const per = cardRangeLabel(u.range);
+      const rangeTxt = per || `${mdShort(start)}~${mdShort(end)}`;
+      const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "";
+      sum = `<div class="adDual">
+          <div class="adCell"><span>${per ? "이용 기간 사용" : "이번 기간 사용"}</span>
+            <b class="dn">${won(u.used)}</b><em>${rangeTxt}</em></div>
+          <div class="adCell"><span>결제 예정금액</span>
+            <b>${won(u.remain)}</b>${payTxt ? `<em>${payTxt}</em>` : ""}</div>
+        </div>`;
+      if (u.prepaid) sum += `<div class="adPnote">💸 즉시결제 ${won(u.prepaid)} 반영${u.over ? ` · 초과 ${won(u.over)}` : ""}</div>`;
+    }
     const b = cardBenefit(a, start, end);
     if (b) sum += `<div class="adBen">
         <div class="top"><b>혜택 기준 ${won(b.target)}</b>
@@ -6665,7 +6942,10 @@ function renderAssetDetail(){
         <div class="aBar"><i class="${b.done ? "ok" : ""}" style="width:${b.pct}%"></i></div>
       </div>`;
     headTitle = "사용 내역";
-    if (u.range.custom){
+    if (cyc){
+      const inPer = adEntries.filter(e => inRange(e.d, cyc[0].range.start, cyc[0].range.end)).length;
+      headMeta = `${nf.format(adEntries.length)}건 · ${cardCycleName(cyc[0], 0)} ${nf.format(inPer)}건`;
+    } else if (u.range.custom){
       const inPer = adEntries.filter(e => inRange(e.d, u.range.start, u.range.end)).length;
       headMeta = `${nf.format(adEntries.length)}건 · 이번 기간 ${nf.format(inPer)}건`;
     }
@@ -7235,23 +7515,179 @@ document.getElementById("adjustSave").addEventListener("click", () => {
 
 /* =========================================================
    카드 즉시결제(선결제) — 출금 통장 → 카드 이체로 바로 기록
+   ---------------------------------------------------------
+   · 이용 기간(billStart)이 설정된 카드는 결제분(이번/다음/전체)을 먼저 고르고
+     방식(총 이용금액 결제 · 이용 건별 결제)을 고릅니다.
+   · 이용 건별 결제: 미결제 지출 건을 체크하면 그 합계로 이체를 하나 만들고,
+     어느 지출 건을 결제했는지 settings.cardSettled 에 남깁니다.
+     → 정산한 지출 건은 원래 쓰던 결제분에서 빠집니다.
+   · 총 이용금액 결제: 입력한 금액을 고른 결제분에 연결해 그 결제분에서 뺍니다.
+   · 설정이 없는 카드는 예전처럼 같은 기간 사용액에서 빼고, 연결 기록은 남기지 않습니다.
    ========================================================= */
 let prepayTarget = null, prepayFrom = null;
 let prepayFromDetail = false;   /* 자산 내역 화면에서 바로 연 즉시결제인가 */
+let prepayCycles = null;        /* 열어 둔 카드의 두 결제분: [이번, 다음] */
+let prepayMode = "items";       /* items(이용 건별) | total(총 이용금액) */
+let prepayCycSel = 0;           /* 0 이번 결제분 · 1 다음 결제분 · "all" 전체 */
+let prepayPicked = new Set();   /* 체크한 지출 건 id */
+let prepayList = [];            /* 화면에 보이는 미결제 지출 건 */
 
 function prepaySourcePool(){
   return ASSETS.filter(a => !isCardAsset(a) && a.payable !== false);
 }
+function prepaySelectedCycles(cyc){
+  if (!cyc) return [];
+  return prepayCycSel === "all" ? cyc.slice() : [cyc[prepayCycSel] || cyc[0]];
+}
+/* 고른 결제분에 아직 정산하지 않은 지출 건 (최신순) */
+function prepayUnpaidList(cyc){
+  const a = prepayTarget;
+  if (!a || !cyc) return [];
+  const sel = prepaySelectedCycles(cyc);
+  const st = cardSettleState(a);
+  return cur().data.filter(e => e.type === "expense" && e.acct === a.id && e.id
+      && !st.entries[e.id]
+      && sel.some(c => e.d >= iso(c.range.start) && e.d <= iso(c.range.end)))
+    .slice()
+    .sort((x, y) => (y.d + (y.t || "")).localeCompare(x.d + (x.t || "")));
+}
+function prepayTargetName(cyc){
+  if (!cyc) return "";
+  if (prepayCycSel === "all") return "전체 결제분";
+  const i = (prepayCycSel === 1) ? 1 : 0;
+  return cardCycleName(cyc[i], i);
+}
+function renderPrepayTargets(){
+  const box = document.getElementById("prepayTargetChips");
+  const cyc = prepayCycles;
+  if (!box) return;
+  if (!cyc){ box.innerHTML = ""; return; }
+  box.innerHTML = cyc.map((c, i) =>
+      `<button type="button" class="chip pT ${prepayCycSel === i ? "on" : ""}" data-pcyc="${i}"><b>${cardCycleName(c, i)}</b><em>${cardRangeLabel(c.range)}</em></button>`).join("")
+    + `<button type="button" class="chip pT ${prepayCycSel === "all" ? "on" : ""}" data-pcyc="all"><b>전체</b><em>미결제 건</em></button>`;
+}
+function syncPrepayAllBtn(){
+  const allBtn = document.getElementById("prepayAll");
+  if (!allBtn) return;
+  const allOn = prepayList.length > 0 && prepayList.every(e => prepayPicked.has(e.id));
+  allBtn.classList.toggle("on", allOn);
+  allBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
+}
+function renderPrepayItems(){
+  const cyc = prepayCycles;
+  const box = document.getElementById("prepayItems");
+  if (!box) return;
+  prepayList = cyc ? prepayUnpaidList(cyc) : [];
+  const ids = new Set(prepayList.map(e => e.id));
+  Array.from(prepayPicked).forEach(id => { if (!ids.has(id)) prepayPicked.delete(id); });
+  if (!prepayList.length){
+    box.innerHTML = `<div class="pEmpty">결제할 미결제 지출이 없어요</div>`;
+  } else {
+    box.innerHTML = prepayList.map(e => {
+      const d = parseKey(e.d);
+      const on = prepayPicked.has(e.id);
+      const title = e.memo || e.sub || e.cat || "지출";
+      const meta = `${d.getMonth() + 1}/${d.getDate()} · ${[e.cat, e.sub].filter(Boolean).join(" › ")}`;
+      return `<button type="button" class="pItem ${on ? "on" : ""}" data-peid="${esc(e.id)}" aria-pressed="${on ? "true" : "false"}">
+          <span class="pCheck"><i></i></span>
+          <span class="pIMain"><b>${esc(title)}</b><em>${esc(meta)}</em></span>
+          <span class="pIAmt">${won(e.amt)}</span>
+        </button>`;
+    }).join("");
+  }
+  const cnt = document.getElementById("prepayCount");
+  if (cnt) cnt.textContent = `미결제 ${prepayList.length}건`;
+  syncPrepayAllBtn();
+  const hint = document.getElementById("prepayHint");
+  if (hint && cyc){
+    const sel = prepaySelectedCycles(cyc);
+    const old = sel.some(c => (c.prepaid + c.cyclePaid) > 0);
+    hint.hidden = !old;
+    hint.textContent = old
+      ? "이미 총액으로 즉시결제한 금액은 건별로 연결되지 않아 목록에 남아 있어요. 결제 예정금액을 넘지 않게 골라 주세요."
+      : "";
+  }
+  updatePrepayNote();
+}
+function fillPrepayAmountForTarget(){
+  const cyc = prepayCycles;
+  if (!cyc) return;
+  const rem = prepaySelectedCycles(cyc).reduce((s, c) => s + c.remain, 0);
+  document.getElementById("prepayAmt").value = rem > 0 ? nf.format(rem) : "";
+}
 function updatePrepayNote(){
   if (!prepayTarget) return;
+  const a = prepayTarget;
   const {start, end} = currentRange();
-  const u = cardUsageOf(prepayTarget, start, end);
-  const amt = Number(document.getElementById("prepayAmt").value.replace(/[^\d]/g, "")) || 0;
   const el = document.getElementById("prepayNote");
+  const saveBtn = document.getElementById("prepaySave");
+  const amtEl = document.getElementById("prepayAmt");
+  const cyc = cardBillingCycles(a, start, end);
+  if (cyc){
+    const sel = prepaySelectedCycles(cyc);
+    const lines = cyc.map(c => `${cardCycleLabel(c)} → 결제 예정 ${won(c.remain)}`);
+    if (prepayMode === "items"){
+      const picked = prepayList.filter(e => prepayPicked.has(e.id));
+      const n = picked.length;
+      const sum = picked.reduce((s, e) => s + e.amt, 0);
+      if (saveBtn){
+        saveBtn.disabled = n === 0;
+        saveBtn.textContent = n ? `선택한 ${n}건 · ${won(sum)} 즉시결제 기록` : "결제할 항목을 선택하세요";
+      }
+      if (!n){
+        lines.push("목록에서 결제할 지출 건을 골라 주세요");
+      } else {
+        let over = 0;
+        const after = sel.map(c => {
+          const s = iso(c.range.start), e2 = iso(c.range.end);
+          const cut = picked.filter(e => e.d >= s && e.d <= e2).reduce((x, e) => x + e.amt, 0);
+          over += Math.max(0, cut - c.remain);
+          const i = cyc.indexOf(c);
+          return `${cardCycleName(c, i)} ${won(Math.max(0, c.remain - cut))}`;
+        });
+        lines.push(`선택한 ${n}건 ${won(sum)} → ${after.join(" · ")}`
+          + (over > 0 ? ` · 결제 예정보다 ${won(over)} 많아요` : ""));
+      }
+      el.textContent = lines.join("\n");
+      return;
+    }
+    if (saveBtn){ saveBtn.disabled = false; saveBtn.textContent = "즉시결제로 기록"; }
+    const amt = Number((amtEl.value || "").replace(/[^\d]/g, "")) || 0;
+    const tName = prepayTargetName(cyc);
+    if (!amt){
+      lines.push(`${tName} 금액을 입력해 주세요`);
+    } else {
+      let left = amt;
+      const after = sel.map((c, idx) => {
+        const last = idx === sel.length - 1;
+        const take = last ? left : Math.min(left, c.remain);
+        left -= take;
+        const i = cyc.indexOf(c);
+        return `${cardCycleName(c, i)} ${won(Math.max(0, c.remain - take))}`;
+      });
+      lines.push(`${tName}에 반영돼요 · ${won(amt)} → ${after.join(" · ")}`
+        + (left > 0 ? ` · 초과 ${won(left)}` : ""));
+    }
+    el.textContent = lines.join("\n");
+    return;
+  }
+  if (saveBtn){ saveBtn.disabled = false; saveBtn.textContent = "즉시결제로 기록"; }
+  const amt = Number((amtEl.value || "").replace(/[^\d]/g, "")) || 0;
+  const u = cardUsageOf(a, start, end);
   const pLabel = cardRangeLabel(u.range) || (effMode() === "cycle" ? "이번 급여" : "이번 달");
   const payTxt = u.range.payDate ? `${mdShort(u.range.payDate)} 결제 예정` : "결제 예정금액";
   el.textContent = `${pLabel} 사용 ${won(u.used)} · ${payTxt} ${won(u.remain)}`
     + (amt > u.remain ? ` · ${won(amt - u.remain)} 초과 선결제` : "");
+}
+function renderPrepayMode(){
+  const custom = !!prepayCycles;
+  const items = custom && prepayMode === "items";
+  document.querySelectorAll("#prepayModeSeg button").forEach(b =>
+    b.classList.toggle("on", b.dataset.pmode === prepayMode));
+  document.getElementById("prepayTotalBox").hidden = items;
+  document.getElementById("prepayItemsBox").hidden = !items;
+  if (items) renderPrepayItems();
+  else updatePrepayNote();
 }
 function openPrepayModal(id, fromDetail){
   const a = assetById(id);
@@ -7264,21 +7700,35 @@ function openPrepayModal(id, fromDetail){
   prepayTarget = a;
   prepayFromDetail = !!fromDetail;
   prepayFrom = pool[0].id;
+  const {start, end} = currentRange();
+  prepayCycles = cardBillingCycles(a, start, end);
+  prepayMode = "items";
+  prepayCycSel = 0;
+  prepayPicked = new Set();
+  prepayList = [];
   document.getElementById("prepaySub").textContent = `${a.name}로 이체하면 즉시결제로 집계돼요.`;
   document.getElementById("prepayAmt").value = "";
   document.getElementById("prepayFromChips").innerHTML = pool.map(x =>
     `<button class="chip ${x.id === prepayFrom ? "on":""}" data-from="${x.id}">${assetIcon(x)} ${esc(x.name)}</button>`).join("");
-  updatePrepayNote();
+  document.getElementById("prepayTargetWrap").hidden = !prepayCycles;
+  document.getElementById("prepayModeWrap").hidden = !prepayCycles;
+  renderPrepayTargets();
+  renderPrepayMode();
   document.getElementById("assetModal").hidden = true;
   document.getElementById("prepayModal").hidden = false;
+  const card = document.querySelector("#prepayModal .modalCard");
+  if (card) card.scrollTop = 0;
   Overlay.show("prepayModal", () => closePrepayModal(true));
-  setTimeout(() => document.getElementById("prepayAmt").focus(), 80);
+  if (!prepayCycles) setTimeout(() => document.getElementById("prepayAmt").focus(), 80);
 }
 function closePrepayModal(reopen){
   document.getElementById("prepayModal").hidden = true;
   const a = prepayTarget, fromDetail = prepayFromDetail;
   prepayTarget = null;
   prepayFromDetail = false;
+  prepayCycles = null;
+  prepayPicked = new Set();
+  prepayList = [];
   Overlay.hide("prepayModal");
   if (reopen && a) afterAssetChild(a, fromDetail);
 }
@@ -7287,6 +7737,45 @@ document.getElementById("prepayFromChips").addEventListener("click", ev => {
   if (!b) return;
   prepayFrom = b.dataset.from;
   document.querySelectorAll("#prepayFromChips .chip").forEach(c => c.classList.toggle("on", c === b));
+});
+document.getElementById("prepayTargetChips").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-pcyc]");
+  if (!b || !prepayCycles) return;
+  prepayCycSel = b.dataset.pcyc === "all" ? "all" : Number(b.dataset.pcyc);
+  prepayPicked = new Set();
+  renderPrepayTargets();
+  if (prepayMode === "total") fillPrepayAmountForTarget();
+  renderPrepayItems();
+});
+document.getElementById("prepayModeSeg").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-pmode]");
+  if (!b || !prepayCycles) return;
+  prepayMode = b.dataset.pmode === "total" ? "total" : "items";
+  if (prepayMode === "total") fillPrepayAmountForTarget();
+  renderPrepayMode();
+});
+document.getElementById("prepayItems").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-peid]");
+  if (!b) return;
+  const id = b.dataset.peid;
+  if (prepayPicked.has(id)) prepayPicked.delete(id); else prepayPicked.add(id);
+  const on = prepayPicked.has(id);
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  syncPrepayAllBtn();
+  updatePrepayNote();
+});
+document.getElementById("prepayAll").addEventListener("click", () => {
+  const allOn = prepayList.length > 0 && prepayList.every(e => prepayPicked.has(e.id));
+  if (allOn) prepayPicked.clear();
+  else prepayList.forEach(e => { if (e.id) prepayPicked.add(e.id); });
+  document.querySelectorAll("#prepayItems .pItem").forEach(el => {
+    const on = prepayPicked.has(el.dataset.peid);
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  syncPrepayAllBtn();
+  updatePrepayNote();
 });
 document.getElementById("prepayAmt").addEventListener("input", ev => {
   const digits = ev.target.value.replace(/[^\d]/g, "");
@@ -7298,23 +7787,64 @@ document.getElementById("prepaySave").addEventListener("click", () => {
   const a = prepayTarget;
   if (!a) return;
   const fromDetail = prepayFromDetail;
-  const amt = Number(document.getElementById("prepayAmt").value.replace(/[^\d]/g, ""));
-  if (!amt){ document.getElementById("prepayAmt").focus(); return; }
   const src = assetById(prepayFrom);
   if (!src){ showToast("출금 통장을 골라 주세요", true); return; }
+  const {start, end} = currentRange();
+  const cyc = cardBillingCycles(a, start, end);
   const now = new Date();
-  cur().data.push({
-    id: newId("e"),
-    d: TODAY_KEY, t: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
-    type: "transfer", fromId: src.id, toId: a.id,
-    memo: `즉시결제 · ${a.name}`, amt
-  });
+  const trId = newId("e");
+  const markTransfer = amt => {
+    cur().data.push({
+      id: trId, d: TODAY_KEY, t: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+      type: "transfer", fromId: src.id, toId: a.id,
+      memo: `즉시결제 · ${a.name}`, amt
+    });
+  };
+  /* 이용 건별 결제 — 체크한 지출 건 합계로 이체 하나를 만들고, 그 건들을 정산 처리 */
+  if (cyc && prepayMode === "items"){
+    const st = cardSettleState(a);
+    const sel = prepaySelectedCycles(cyc);
+    const valid = cur().data.filter(e => e.type === "expense" && e.acct === a.id && e.id
+        && !st.entries[e.id] && prepayPicked.has(e.id)
+        && sel.some(c => e.d >= iso(c.range.start) && e.d <= iso(c.range.end)));
+    if (!valid.length){ showToast("결제할 항목을 골라 주세요", true); return; }
+    const amt = valid.reduce((s, e) => s + e.amt, 0);
+    if (!amt){ showToast("금액이 있는 항목을 골라 주세요", true); return; }
+    markTransfer(amt);
+    const rec = ensureCardSettled(a.id);
+    valid.forEach(e => { rec.e[e.id] = { tr: trId, at: TODAY_KEY }; });
+    saveAll();
+    closePrepayModal(false);
+    renderAll();
+    afterAssetChild(a, fromDetail);
+    showToast(`${src.name} → ${a.name} ${valid.length}건 ${won(amt)} 즉시결제로 기록했어요`);
+    return;
+  }
+  const amt = Number((document.getElementById("prepayAmt").value || "").replace(/[^\d]/g, ""));
+  if (!amt){ document.getElementById("prepayAmt").focus(); return; }
+  markTransfer(amt);
+  /* 총 이용금액 결제 — 고른 결제분에 연결. 「전체」는 이번 결제분부터 차례로 채웁니다 */
+  if (cyc){
+    const rec = ensureCardSettled(a.id);
+    const sel = prepaySelectedCycles(cyc);
+    let left = amt;
+    sel.forEach((c, idx) => {
+      const last = idx === sel.length - 1;
+      const take = last ? left : Math.min(left, c.remain);
+      left -= take;
+      if (take > 0){
+        const key = cardCycleKey(c.range);
+        (rec.c[key] = rec.c[key] || []).push({ tr: trId, amt: take, at: TODAY_KEY });
+      }
+    });
+  }
   saveAll();
   closePrepayModal(false);
   renderAll();
   afterAssetChild(a, fromDetail);
   showToast(`${src.name} → ${a.name} ${won(amt)} 즉시결제로 기록했어요`);
 });
+
 document.getElementById("assetAdjustBtn").addEventListener("click", () => {
   if (assetEditing) openAdjustModal(assetEditing);
 });
@@ -7667,12 +8197,13 @@ const Overlay = (function(){
      새로고침하거나 다시 열면 또 뜨지 않습니다.
    · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
    ========================================================= */
-const APP_VERSION = "2026-12-29.1";
+const APP_VERSION = "2026-12-30.1";
 const APP_CHANGELOG = [
-  "생활비 말고 다른 카테고리도 예산을 따로 정할 수 있어요",
-  "생활비 카드의 톱니바퀴를 눌러 예산 설정을 열고 「＋ 다른 카테고리 예산 추가」로 카테고리·세부 항목을 골라요",
-  "추가한 예산은 생활비 카드 아래에 남은 금액과 사용 막대로 함께 보여요",
-  "예산 설정에서 추가한 예산의 이름·금액·카테고리를 고치거나 지울 수 있어요",
+  "카드 이용 기간이 설정된 카드는 이번 결제분·다음 결제분(예: 1/8 · 2/8)을 나눠서 보여 줘요",
+  "카드를 누르면 결제분별 사용·즉시결제·결제 예정금액을 따로 볼 수 있어요",
+  "즉시결제에서 결제할 결제분을 고르고, 총 이용금액 결제나 이용 건별 결제(체크 선택)로 결제할 수 있어요",
+  "이용 건별로 결제한 지출 건은 원래 사용했던 결제분에서 빠져요",
+  "카드 그룹 합계와 부채는 두 결제분의 결제 예정금액을 합한 금액이에요",
 ];
 const SEEN_VERSION_KEY = "budget_seen_version";
 
@@ -7708,11 +8239,12 @@ document.getElementById("updateBackdrop").addEventListener("click", closeUpdateN
 const STORE_KEY = "budget-app:v3";
 const LEGACY_DATA_KEY = "budget-app:v1";
 const LEGACY_SET_KEY = "budget-app:settings:v2";
-let settings = { weekBudget: 150000, payday: 25, cardMeta: {},
+let settings = { weekBudget: 150000, payday: 25, cardMeta: {}, cardSettled: {},
                  budgetMode: "week", monthBudget: 600000, monthType: "full", monthStartDay: 1,
                  livingCat: LIVING_CAT, livingCats: [], extraBudgets: [] };
                  /* livingCat: 예전 이름 하나짜리 값(호환용) · livingCats: 예산에 넣는 카테고리 목록
-                    extraBudgets: 생활비와 따로 세는 다른 카테고리 예산 목록 */
+                    extraBudgets: 생활비와 따로 세는 다른 카테고리 예산 목록
+                    cardSettled: 카드 이용 건별·결제분별 즉시결제 정산 기록 */
 /* model 6 — 시트에서 예전 cat_config 가 내려와도 새 기본 수입 카테고리를
    이번 실행에서 한 번은 반영하기 위한 표시 */
 let NEED_INCOME_MIGRATION = false;
@@ -7722,6 +8254,7 @@ function persistLocal(){
     localStorage.setItem(STORE_KEY, JSON.stringify({
       v:3, model:6, active: state.ledger, weekBudget: settings.weekBudget,
       payday: settings.payday, cardMeta: cardMetaPayload(),
+      cardSettled: normalizeCardSettled(settings.cardSettled),
       budgetMode: settings.budgetMode, monthBudget: settings.monthBudget,
       monthType: settings.monthType, monthStartDay: settings.monthStartDay,
       livingCat: settings.livingCat,
@@ -7814,6 +8347,7 @@ function loadAll(){
         if (Number(s.weekBudget) > 0) settings.weekBudget = Number(s.weekBudget);
         if (Number(s.payday) > 0) settings.payday = Number(s.payday);
         settings.cardMeta = (s.cardMeta && typeof s.cardMeta === "object") ? s.cardMeta : {};
+        settings.cardSettled = normalizeCardSettled(s.cardSettled);
         /* 생활비 기준 — 주별/월별과 월별 기간 (예전 저장값은 주별로 동작) */
         settings.budgetMode = s.budgetMode === "month" ? "month" : "week";
         if (Number(s.monthBudget) > 0) settings.monthBudget = Number(s.monthBudget);
@@ -8124,6 +8658,9 @@ function sheetSettings(localIds, link){
   /* 카드별 혜택 기준 금액(목표 실적)·아이콘·색·추이 — 설정 탭에 한 칸(JSON)으로 저장.
      값이 없으면 이 칸 자체를 보내지 않습니다 — 빈 {} 를 보내면 시트의 값을 지웁니다. */
   if (Object.keys(meta).length) base.card_meta = JSON.stringify(meta);
+  /* 카드 즉시결제 정산 기록(이용 건별·결제분별) — 설정 탭에 JSON 한 칸으로 저장 */
+  const cs = normalizeCardSettled(settings.cardSettled);
+  if (Object.keys(cs).length) base.card_settled = JSON.stringify(cs);
   return base;
 }
 
@@ -8357,6 +8894,9 @@ function applyRemote(remote, opts){
     const metaScope = assetIdsOf(skipLinked ? baseLedgers().map(l => l.id) : null);
     applyRemoteCardMeta(parsedMeta.rows, metaScope);
   }
+  /* 카드 즉시결제 정산 기록(card_settled) — 시트에 이 칸이 있으면 그대로 반영 */
+  const parsedCs = parseCardSettledSetting(st);
+  if (parsedCs.present) settings.cardSettled = parsedCs.list;
   /* 카테고리 전체 구성 — cat_config(JSON)가 있으면 그것이 기준입니다.
      구성은 목록을 통째로 바꾸지만, 내역 자체는 건드리지 않습니다. */
   let catConfigApplied = false;
@@ -8723,6 +9263,7 @@ function rememberSyncBase(t, rows, opts){
     /* 다른 카테고리 예산도 마지막으로 시트와 맞춘 모습을 남깁니다 —
        이 기기에서 바꿨는지(다른 기기 값을 덮어쓰지 않게) 가리는 기준입니다. */
     extraBudgets: sigOf(normalizeExtraBudgets(settings.extraBudgets)),
+    cardSettled: sigOf(normalizeCardSettled(settings.cardSettled)),
     at: new Date().toISOString()
   };
   saveSyncConfig();
@@ -8899,13 +9440,31 @@ async function pushBaseMerged(t, manual){
     xbDirty = localXb.length > 0 && xbBase !== localXbSig;
   }
   payload.settings.extra_budgets = JSON.stringify(normalizeExtraBudgets(finalXb));
+  /* 카드 즉시결제 정산 기록 — 행처럼 시트 최신과 이 기기의 변경을 합칩니다(연결 기록은 합집합) */
+  const csBase = (SYNC.base && SYNC.base[t.key]) ? SYNC.base[t.key].cardSettled : undefined;
+  const localCs = normalizeCardSettled(settings.cardSettled);
+  const remoteCs = parseCardSettledSetting(data.settings);
+  const localCsSig = sigOf(localCs);
+  const localCsChanged = csBase !== undefined && csBase !== localCsSig;
+  let finalCs, csDirty = false;
+  if (localCsChanged){
+    finalCs = mergeCardSettled(remoteCs.list, localCs);
+    csDirty = !remoteCs.present || sigOf(finalCs) !== sigOf(remoteCs.list);
+  } else if (remoteCs.present){
+    finalCs = remoteCs.list;
+  } else {
+    finalCs = localCs;
+    csDirty = Object.keys(localCs).length > 0 && csBase !== localCsSig;
+  }
+  if (Object.keys(finalCs).length) payload.settings.card_settled = JSON.stringify(finalCs);
+  else delete payload.settings.card_settled;
   const metaRows = await prepareCardMetaForPush(t, payload, data);
   const changed = !sameRowSet(merged.ledgers, remoteL, ledgerRowSig)
                || !sameRowSet(merged.assets, remoteA, assetRowSig)
                || !sameRowSet(merged.entries, remoteE, entryRowSig);
   let saved = false;
   const sigChanged = SYNC.sigs[t.key] !== undefined && sigNow !== SYNC.sigs[t.key];
-  if (changed || cardMetaPendingOf(t.ids).any || sigChanged || xbDirty){
+  if (changed || cardMetaPendingOf(t.ids).any || sigChanged || xbDirty || csDirty){
     const r = await syncApi("save", payload, t);
     rememberPushedCardMeta(t, metaRows);
     SYNC.lastAt = r.savedAt || new Date().toISOString();
@@ -9901,6 +10460,7 @@ function applyStoreToDevice(store, opts){
     return false;
   }
   settings.cardMeta = {};
+  settings.cardSettled = {};
   CARD_META_DIRTY = {}; CARD_META_SERIES_DIRTY = {}; CARD_META_SERIES_DROP = {};
   CARD_META_REMOTE = {}; CARD_META_DIRTY_AT = 0;
   /* 복원한 기록은 시트에 없더라도 지우지 않고 올리도록 병합 기준을 새로 잡습니다
