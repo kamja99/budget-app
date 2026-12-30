@@ -4,6 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#1B7A6B" />
+<!-- 캐시된 옛 화면이 새 버전과 섞이지 않게 (GitHub Pages 는 max-age=600 로 내려줍니다) -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -888,6 +892,26 @@
   .pEmpty{padding:22px 0;text-align:center;font-size:12px;font-weight:600;color:#98A1AD}
   .pHint{font-size:10px;font-weight:600;color:#AEB6C0;line-height:1.45;letter-spacing:-.01em;margin:0 0 10px}
   .pHint[hidden]{display:none}
+  /* 카드 즉시결제 모달: 위 머리와 아래 「즉시결제로 기록」 버튼은 제자리에 두고
+     가운데 본문(#prepayBody)만 스크롤합니다. 미결제 건이 많아도 버튼이 항상
+     모달 맨 아래(화면 맨 아래)에 보입니다. #prepayModal 전용(.prepayCard). */
+  .prepayCard{
+    display:flex;flex-direction:column;overflow:hidden;
+    padding-bottom:0;
+  }
+  .prepayHead{flex:0 0 auto}
+  .prepayBody{
+    flex:1 1 auto;min-height:0;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    margin:0 -18px;padding:0 18px 10px;
+  }
+  .prepayBody .pList{max-height:none;overflow:visible;margin-bottom:4px}
+  .prepayFoot{
+    flex:0 0 auto;background:#fff;
+    padding:8px 0 calc(18px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--hair);
+  }
+  #prepayNote{white-space:pre-line;padding:0 2px 10px;margin:0}
   /* ---------- 업데이트 안내 (새 버전을 처음 연 기기에 한 번) ---------- */
   .updBadge{
     display:inline-block;margin-top:4px;padding:3px 9px;border-radius:99px;background:#E8F2F0;
@@ -988,7 +1012,6 @@
   .adCyc .adCell b{font-size:14.5px}
   .adCyc .adCell b.nt{color:#191F28}
   .adCyc .adPnote{margin:5px 2px 0;white-space:normal}
-  #prepayNote{white-space:pre-line}
   .adBen{margin:0 0 8px;background:#F7F8FA;border-radius:12px;padding:9px 12px 10px}
   .adBen .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
   .adBen .top b{font-size:10.5px;font-weight:800;letter-spacing:-.02em;color:#3E4A5A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1703,6 +1726,10 @@
     .modalWrap{align-items:center;justify-content:center;padding:24px}
     .modalCard{width:520px;max-width:100%;border-radius:20px;padding:14px 20px 20px;max-height:86dvh}
     .modalCard .handle{display:none}
+    /* 즉시결제 모달도 PC 중앙 카드에서 하단 버튼 고정을 유지합니다 */
+    .prepayCard{padding:14px 20px 0}
+    .prepayBody{margin:0 -20px;padding:0 20px 10px}
+    .prepayFoot{padding:10px 0 20px}
     .adCard{padding:14px 20px 0}
     .adCard #adBody{margin:0 -20px;padding:0 20px 20px}
     .adCard .adListHead{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
@@ -2456,40 +2483,46 @@
 </div>
 <div class="modalWrap" id="prepayModal" hidden>
   <div class="backdrop" id="prepayBackdrop"></div>
-  <div class="modalCard">
-    <div class="handle" style="margin-bottom:8px"></div>
-    <h2>카드 즉시결제</h2>
-    <div class="modalDate" id="prepaySub">—</div>
-    <div id="prepayTargetWrap" hidden>
-      <div class="fLabel">결제할 결제분</div>
-      <div class="chips" id="prepayTargetChips"></div>
+  <div class="modalCard prepayCard">
+    <div class="prepayHead">
+      <div class="handle" style="margin-bottom:8px"></div>
+      <h2>카드 즉시결제</h2>
+      <div class="modalDate" id="prepaySub">—</div>
     </div>
-    <div id="prepayModeWrap" hidden>
-      <div class="fLabel">결제 방식</div>
-      <div class="segType" id="prepayModeSeg">
-        <button type="button" data-pmode="total">총 이용금액 결제</button>
-        <button type="button" data-pmode="items">이용 건별 결제</button>
+    <div class="prepayBody" id="prepayBody">
+      <div id="prepayTargetWrap" hidden>
+        <div class="fLabel">결제할 결제분</div>
+        <div class="chips" id="prepayTargetChips"></div>
+      </div>
+      <div id="prepayModeWrap" hidden>
+        <div class="fLabel">결제 방식</div>
+        <div class="segType" id="prepayModeSeg">
+          <button type="button" data-pmode="total">총 이용금액 결제</button>
+          <button type="button" data-pmode="items">이용 건별 결제</button>
+        </div>
+      </div>
+      <div class="fLabel">출금 통장</div>
+      <div class="chips" id="prepayFromChips"></div>
+      <div id="prepayTotalBox">
+        <div class="fLabel">즉시결제 금액</div>
+        <div class="amountField">
+          <input id="prepayAmt" inputmode="numeric" placeholder="0" autocomplete="off" />
+          <span>원</span>
+        </div>
+      </div>
+      <div id="prepayItemsBox" hidden>
+        <div class="pListHead">
+          <button type="button" class="pAllBtn" id="prepayAll" aria-pressed="false"><span class="pCheck"><i></i></span>전체선택</button>
+          <span id="prepayCount">0건</span>
+        </div>
+        <div class="pList" id="prepayItems"></div>
+        <p class="pHint" id="prepayHint" hidden></p>
       </div>
     </div>
-    <div class="fLabel">출금 통장</div>
-    <div class="chips" id="prepayFromChips"></div>
-    <div id="prepayTotalBox">
-      <div class="fLabel">즉시결제 금액</div>
-      <div class="amountField">
-        <input id="prepayAmt" inputmode="numeric" placeholder="0" autocomplete="off" />
-        <span>원</span>
-      </div>
+    <div class="prepayFoot">
+      <p class="note" id="prepayNote">—</p>
+      <button class="saveBtn" id="prepaySave">즉시결제로 기록</button>
     </div>
-    <div id="prepayItemsBox" hidden>
-      <div class="pListHead">
-        <button type="button" class="pAllBtn" id="prepayAll" aria-pressed="false"><span class="pCheck"><i></i></span>전체선택</button>
-        <span id="prepayCount">0건</span>
-      </div>
-      <div class="pList" id="prepayItems"></div>
-      <p class="pHint" id="prepayHint" hidden></p>
-    </div>
-    <p class="note" style="padding:0 0 14px" id="prepayNote">—</p>
-    <button class="saveBtn" id="prepaySave">즉시결제로 기록</button>
   </div>
 </div>
 <div class="modalWrap" id="entryModal" hidden>
@@ -5932,7 +5965,20 @@ document.getElementById("todayBtn").addEventListener("click", () => {
 function hasPendingSync(){
   if (SYNC.dirty) return true;
   if (cardMetaPendingOf(null).any) return true;
-  return Object.keys(SYNC.links || {}).some(id => SYNC.links[id] && SYNC.links[id].dirty);
+  if (Object.keys(SYNC.links || {}).some(id => SYNC.links[id] && SYNC.links[id].dirty)) return true;
+  try{ if (sheetTargets().some(t => cardSettledPending(t))) return true; }catch(e){}
+  return false;
+}
+/* 캐시를 우회하는 주소 — GitHub Pages 가 index.html 을 max-age=600 으로 캐시해서
+   location.reload() 로는 옛 화면이 그대로 남을 수 있습니다. 쿼리를 붙여 새 주소로 엽니다. */
+function cacheBustedUrl(version){
+  try{
+    const u = new URL(location.href);
+    u.searchParams.set("v", String(version || Date.now().toString(36)));
+    return u.href;
+  }catch(e){
+    return location.pathname + "?v=" + Date.now();
+  }
 }
 async function refreshApp(){
   const btn = document.getElementById("refreshBtn");
@@ -5945,11 +5991,91 @@ async function refreshApp(){
     for (let i = 0; i < 12 && SYNC.busy; i++) await new Promise(r => setTimeout(r, 150));
     if (hasPendingSync() && (syncOn() || Object.keys(SYNC.links || {}).length))
       await syncPush(false);
+    /* 최신 index.html 을 캐시 없이 한 번 확인해 둡니다 */
+    try{ await fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" }); }catch(e){}
   }catch(e){ /* 저장이 안 돼도 기기 저장은 남아 있어요 */ }
   const wait = Math.max(0, 520 - (Date.now() - started));
-  setTimeout(() => { location.reload(); }, wait);
+  /* 그냥 reload() 하면 캐시된 옛 버전이 다시 뜰 수 있어, 새 쿼리 주소로 이동합니다 */
+  setTimeout(() => { location.replace(cacheBustedUrl()); }, wait);
 }
 document.getElementById("refreshBtn").addEventListener("click", refreshApp);
+
+/* ---------- 실행 중인 버전 확인 · 캐시에 묻힌 옛 화면에서 벗어나기 ----------
+   앱을 열 때·화면에 다시 돌아올 때·인터넷이 다시 붙을 때 index.html 을
+   cache:'no-store' 로 받아 서버의 APP_VERSION 을 확인하고, 지금 실행 중인
+   버전보다 새 버전이면 캐시를 우회해 한 번만 다시 엽니다. (같은 버전으로
+   다시 열었는데도 옛 화면이면 sessionStorage 기록으로 무한 반복을 막습니다.
+   입력 중이거나 시트에 못 올린 변경·창이 열려 있으면 자동 새로고침을
+   미루고, 안전해지면(4초 간격 확인) 이어서 새 버전으로 다시 엽니다.) */
+const RELOAD_GUARD_KEY = "budget_auto_reload_version";
+function versionParts(v){
+  return String(v || "").split(/[^0-9]+/).filter(Boolean).map(Number);
+}
+function isNewerVersion(a, b){
+  const x = versionParts(a), y = versionParts(b);
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++){
+    const p = x[i] || 0, q = y[i] || 0;
+    if (p !== q) return p > q;
+  }
+  return false;
+}
+function canAutoReload(){
+  if (document.visibilityState !== "visible") return false;
+  try{ if (hasPendingSync()) return false; }catch(e){}
+  if (typeof SYNC !== "undefined" && SYNC.busy) return false;
+  if (typeof Overlay !== "undefined" && Overlay.size() > 0) return false;
+  const ae = document.activeElement;
+  if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return false;
+  const add = document.getElementById("addScreen");
+  if (add && !add.hidden) return false;
+  return true;
+}
+let pendingNewerVersion = null, pendingNewerTimer = null, versionChecking = false, versionCheckedAt = 0;
+function applyNewVersion(latest){
+  let guard = null;
+  try{ guard = sessionStorage.getItem(RELOAD_GUARD_KEY); }catch(e){}
+  if (guard === latest) return false;    /* 이 버전으로 이미 한 번 다시 열었음 */
+  try{ sessionStorage.setItem(RELOAD_GUARD_KEY, latest); }catch(e){}
+  location.replace(cacheBustedUrl(latest));
+  return true;
+}
+function retryAutoReload(){
+  pendingNewerTimer = null;
+  if (!pendingNewerVersion) return;
+  if (canAutoReload()){
+    const v = pendingNewerVersion;
+    pendingNewerVersion = null;
+    applyNewVersion(v);
+    return;
+  }
+  /* 아직 입력 중·창 열림·저장 대기 — 안전해질 때까지 4초마다 가볍게 확인 */
+  pendingNewerTimer = setTimeout(retryAutoReload, 4000);
+}
+async function checkLatestVersion(force){
+  if (versionChecking) return;
+  const now = Date.now();
+  if (!force && now - versionCheckedAt < 15000) return;
+  versionCheckedAt = now;
+  versionChecking = true;
+  try{
+    const res = await fetch(location.pathname + "?_=" + now, { cache: "no-store" });
+    if (!res.ok) return;
+    const html = await res.text();
+    const m = html.match(/const\s+APP_VERSION\s*=\s*["']([^"']+)["']/);
+    if (!m) return;
+    const latest = m[1];
+    if (!isNewerVersion(latest, APP_VERSION)) return;
+    if (canAutoReload()){ pendingNewerVersion = null; applyNewVersion(latest); }
+    else { pendingNewerVersion = latest; if (!pendingNewerTimer) pendingNewerTimer = setTimeout(retryAutoReload, 2500); }
+  }catch(e){ /* 오프라인이면 다음 기회에 다시 확인 */ }
+  finally{ versionChecking = false; }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkLatestVersion(false);
+});
+window.addEventListener("pageshow", ev => { if (ev.persisted) checkLatestVersion(true); });
+window.addEventListener("online", () => checkLatestVersion(true));
 
 /* ---------- 내역 추가 (풀스크린) ----------
    화면은 지출·수입·이체 탭 아래에 「날짜 · 금액 · 카테고리 · 계좌 · 내용」을
@@ -7622,7 +7748,9 @@ function updatePrepayNote(){
   const el = document.getElementById("prepayNote");
   const saveBtn = document.getElementById("prepaySave");
   const amtEl = document.getElementById("prepayAmt");
-  const cyc = cardBillingCycles(a, start, end);
+  /* 모달을 연 순간의 결제분(prepayCycles)을 그대로 씁니다 — 동기화로 설정이 잠깐 바뀌어도
+     결제 방식 화면과 안내 문구가 서로 다른 모드로 흔들리지 않게. */
+  const cyc = prepayCycles || cardBillingCycles(a, start, end);
   if (cyc){
     const sel = prepaySelectedCycles(cyc);
     const lines = cyc.map(c => `${cardCycleLabel(c)} → 결제 예정 ${won(c.remain)}`);
@@ -7716,8 +7844,8 @@ function openPrepayModal(id, fromDetail){
   renderPrepayMode();
   document.getElementById("assetModal").hidden = true;
   document.getElementById("prepayModal").hidden = false;
-  const card = document.querySelector("#prepayModal .modalCard");
-  if (card) card.scrollTop = 0;
+  const body = document.getElementById("prepayBody");
+  if (body) body.scrollTop = 0;
   Overlay.show("prepayModal", () => closePrepayModal(true));
   if (!prepayCycles) setTimeout(() => document.getElementById("prepayAmt").focus(), 80);
 }
@@ -7790,7 +7918,7 @@ document.getElementById("prepaySave").addEventListener("click", () => {
   const src = assetById(prepayFrom);
   if (!src){ showToast("출금 통장을 골라 주세요", true); return; }
   const {start, end} = currentRange();
-  const cyc = cardBillingCycles(a, start, end);
+  const cyc = prepayCycles || cardBillingCycles(a, start, end);
   const now = new Date();
   const trId = newId("e");
   const markTransfer = amt => {
@@ -8197,13 +8325,12 @@ const Overlay = (function(){
      새로고침하거나 다시 열면 또 뜨지 않습니다.
    · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
    ========================================================= */
-const APP_VERSION = "2026-12-30.1";
+const APP_VERSION = "2026-12-30.2";
 const APP_CHANGELOG = [
-  "카드 이용 기간이 설정된 카드는 이번 결제분·다음 결제분(예: 1/8 · 2/8)을 나눠서 보여 줘요",
-  "카드를 누르면 결제분별 사용·즉시결제·결제 예정금액을 따로 볼 수 있어요",
-  "즉시결제에서 결제할 결제분을 고르고, 총 이용금액 결제나 이용 건별 결제(체크 선택)로 결제할 수 있어요",
-  "이용 건별로 결제한 지출 건은 원래 사용했던 결제분에서 빠져요",
-  "카드 그룹 합계와 부채는 두 결제분의 결제 예정금액을 합한 금액이에요",
+  "카드 즉시결제 창에서 「즉시결제로 기록」 버튼이 항상 화면 맨 아래에 고정돼 바로 보여요",
+  "이용 건별 결제 목록이 길어도 버튼을 찾아 스크롤하지 않아도 돼요",
+  "새로고침을 누르면 캐시를 우회해 최신 버전으로 새로 열어요",
+  "옛 버전 화면이 섞여 결제분 분리·통합이 오가던 현상을 줄였어요",
 ];
 const SEEN_VERSION_KEY = "budget_seen_version";
 
@@ -8894,9 +9021,12 @@ function applyRemote(remote, opts){
     const metaScope = assetIdsOf(skipLinked ? baseLedgers().map(l => l.id) : null);
     applyRemoteCardMeta(parsedMeta.rows, metaScope);
   }
-  /* 카드 즉시결제 정산 기록(card_settled) — 시트에 이 칸이 있으면 그대로 반영 */
+  /* 카드 즉시결제 정산 기록(card_settled) — 시트에 이 칸이 있으면
+     이 기기의 기록과 합쳐 반영합니다(합집합). 지출 건·이체가 없는 고아 ID는
+     cardSettleState 가 무시하므로, 합쳐도 계산이 틀어지지 않고
+     다른 기기·옛 화면이 저장하는 사이 이 기기의 정산 연결이 사라지지 않습니다. */
   const parsedCs = parseCardSettledSetting(st);
-  if (parsedCs.present) settings.cardSettled = parsedCs.list;
+  if (parsedCs.present) settings.cardSettled = mergeCardSettled(parsedCs.list, settings.cardSettled);
   /* 카테고리 전체 구성 — cat_config(JSON)가 있으면 그것이 기준입니다.
      구성은 목록을 통째로 바꾸지만, 내역 자체는 건드리지 않습니다. */
   let catConfigApplied = false;
@@ -9166,21 +9296,22 @@ async function prepareCardMetaForPush(t, payload, remoteData){
   const out = (payload && payload.settings) || {};
   const localRows = cardMetaFor(t.ids);
   const pending = cardMetaPendingOf(t.ids);
-  let snap = CARD_META_REMOTE[t.key] || null;
-  /* 바꾼 항목이 있으면 저장 전에 시트의 최신 값을 확인합니다.
-     마지막 변경 뒤에 읽어 둔 스냅샷이 있으면 그대로 씁니다 — 쓸데없는 호출을 줄입니다.
-     remoteData 를 주면 방금 load 한 응답을 그대로 씁니다. */
-  if (pending.any && !(snap && snap.at >= CARD_META_DIRTY_AT)){
-    if (remoteData){
-      const parsed = parseCardMetaSetting(remoteData.settings || {});
-      snap = { present: parsed.present, rows: parsed.rows, at: Date.now() };
-    } else {
-      const data = await syncApi("load", null, t);
-      const parsed = parseCardMetaSetting(data.settings || {});
-      snap = { present: parsed.present, rows: parsed.rows, at: Date.now() };
-    }
-    CARD_META_REMOTE[t.key] = snap;
+  /* 병합 기준은 「저장 직전에 방금 읽은 시트」를 씁니다.
+     예전에는 이 기기에 남아 있던 스냅샷(CARD_META_REMOTE)을 그대로 써서,
+     다른 기기가 정한 billStart·payDay(결제분 분리)를 이 기기의 옛 스냅샷이
+     지워 버릴 수 있었습니다 → 결제분 분리 화면이 통합 화면으로 돌아갔다가 다시 분리됐다 합니다. */
+  let snap = null;
+  if (remoteData){
+    const parsed = parseCardMetaSetting(remoteData.settings || {});
+    snap = { present: parsed.present, rows: parsed.rows, at: Date.now() };
+  } else if (pending.any && !(CARD_META_REMOTE[t.key] && CARD_META_REMOTE[t.key].at >= CARD_META_DIRTY_AT)){
+    const data = await syncApi("load", null, t);
+    const parsed = parseCardMetaSetting(data.settings || {});
+    snap = { present: parsed.present, rows: parsed.rows, at: Date.now() };
+  } else {
+    snap = CARD_META_REMOTE[t.key] || null;
   }
+  if (snap) CARD_META_REMOTE[t.key] = snap;
   if (!snap){
     /* 시트의 card_meta 를 아직 모르면 건드리지 않습니다 */
     delete out.card_meta;
@@ -9281,6 +9412,12 @@ function rowChanges(rows, baseMap, sigFn){
   });
   if (baseMap) Object.keys(baseMap).forEach(id => { if (!seen.has(id)) del.push(id); });
   return { add, upd, del, any: !!(add.length || upd.length || del.length) };
+}
+/* 이 기기의 card_settled 가 마지막으로 시트와 맞춘 모습(base)과 다른지 */
+function cardSettledPending(t){
+  const b = (SYNC.base && SYNC.base[t.key]) || null;
+  if (!b || b.cardSettled === undefined) return false;
+  return b.cardSettled !== sigOf(normalizeCardSettled(settings.cardSettled));
 }
 /* 이 기기에서 아직 시트에 못 올린 변경 (base 를 모르면 한 번은 맞춰 봐야 합니다) */
 function localChangesOf(t){
@@ -9440,18 +9577,18 @@ async function pushBaseMerged(t, manual){
     xbDirty = localXb.length > 0 && xbBase !== localXbSig;
   }
   payload.settings.extra_budgets = JSON.stringify(normalizeExtraBudgets(finalXb));
-  /* 카드 즉시결제 정산 기록 — 행처럼 시트 최신과 이 기기의 변경을 합칩니다(연결 기록은 합집합) */
+  /* 카드 즉시결제 정산 기록 — 행처럼 시트 최신과 이 기기의 변경을 합칩니다(연결 기록은 합집합).
+     이 기기에서 바꾸지 않았어도 시트의 기록과 이 기기 기록을 합쳐 올려,
+     정산 연결이 어느 기기·옛 화면 때문에 사라지는 일이 없게 합니다. */
   const csBase = (SYNC.base && SYNC.base[t.key]) ? SYNC.base[t.key].cardSettled : undefined;
   const localCs = normalizeCardSettled(settings.cardSettled);
   const remoteCs = parseCardSettledSetting(data.settings);
   const localCsSig = sigOf(localCs);
   const localCsChanged = csBase !== undefined && csBase !== localCsSig;
   let finalCs, csDirty = false;
-  if (localCsChanged){
+  if (localCsChanged || remoteCs.present){
     finalCs = mergeCardSettled(remoteCs.list, localCs);
     csDirty = !remoteCs.present || sigOf(finalCs) !== sigOf(remoteCs.list);
-  } else if (remoteCs.present){
-    finalCs = remoteCs.list;
   } else {
     finalCs = localCs;
     csDirty = Object.keys(localCs).length > 0 && csBase !== localCsSig;
@@ -9636,7 +9773,9 @@ async function syncPull(manual, opts){
     return false;
   }
   if (SYNC.busy) return false;
-  if (sheetTargets().some(t => hasLocalChanges(t))){
+  /* 내역 행뿐 아니라 아직 못 올린 card_meta·card_settled 변경이 있어도
+     먼저 병합 저장해야, 아래 불러오기가 그 변경을 덮어쓰지 않습니다. */
+  if (sheetTargets().some(t => hasLocalChanges(t) || cardMetaPendingOf(t.ids).any || cardSettledPending(t))){
     const ok = await syncPush(false);
     if (!ok) return false;
   }
@@ -10904,6 +11043,15 @@ try{
 }catch(e){}
 window.addEventListener("resize", placeTabs);
 
+/* 캐시를 우회하려고 붙인 ?v=... 를 주소창에서는 지웁니다 (열 때만 쓰는 표시) */
+try{
+  const u = new URL(location.href);
+  if (u.searchParams.has("v")){
+    u.searchParams.delete("v");
+    history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+  }
+}catch(e){}
+
 /* 시작 */
 loadAll();
 normalizePersonal();
@@ -10912,6 +11060,8 @@ renderAll();
 maybeShowUpdateNotice();
 wireBackupUI();
 syncInit();
+/* 서버에 더 새 버전이 있으면(캐시에 옛 화면이 남아 있으면) 안전할 때 한 번 다시 엽니다 */
+setTimeout(() => checkLatestVersion(true), 1200);
 </script>
 </body>
 </html>
