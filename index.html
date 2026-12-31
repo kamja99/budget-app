@@ -153,6 +153,9 @@
     transition:width .25s ease,background .2s ease;
   }
   .livingBar i.over{background:var(--expense)}
+  /* 정산(입금 차감)이 있을 때만 생활비 카드 아래 작은 한 줄 */
+  .liveRefund{margin-top:5px;font-size:10.5px;font-weight:700;color:var(--income,#2F7CF6);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .liveRefund[hidden]{display:none}
   .living.over{box-shadow:0 2px 8px rgba(23,30,45,.05),0 0 0 1.5px rgba(240,68,82,.28) inset}
   /* 생활비 카드 아래에 함께 붙는 다른 카테고리 예산 — 생활비와 같은 모양으로 */
   .xbuds{margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
@@ -1830,6 +1833,7 @@
       <span class="of" id="liveOf">/ 150,000원 · 0% 사용</span>
     </div>
     <div class="livingBar"><i id="liveFill" style="width:0%"></i></div>
+    <div class="liveRefund" id="liveRefund" hidden></div>
     <div class="xbuds" id="extraBudgets" hidden></div>
   </div>
 
@@ -2249,6 +2253,11 @@
       <div class="fLabel">예산에 포함할 카테고리<span class="fHint">여러 개 고를 수 있어요</span></div>
       <div class="chips budgetCats" id="budgetCats"></div>
       <p class="budgetCatsNote" id="budgetCatsNote"></p>
+    </div>
+    <div class="budgetCatsBlock" id="budgetIncomeCatsBlock">
+      <div class="fLabel">예산에서 차감할 입금(정산) 카테고리<span class="fHint">여러 개 고를 수 있어요</span></div>
+      <div class="chips budgetCats" id="budgetIncomeCats"></div>
+      <p class="budgetCatsNote" id="budgetIncomeCatsNote"></p>
     </div>
     <div class="xbBlock" id="xbBlock">
       <div class="fLabel">다른 카테고리 예산<span class="fHint">생활비와 따로 계산해요</span></div>
@@ -2853,6 +2862,9 @@ function renameCat(type, from, to, icon, color){
     settings.livingCat = v;
   if (type === "expense" && Array.isArray(settings.livingCats) && settings.livingCats.indexOf(from) >= 0)
     settings.livingCats = settings.livingCats.map(k => k === from ? v : k).filter((k, i, a) => a.indexOf(k) === i);
+  /* 정산 입금(수입) 카테고리 이름을 바꾸면 차감 목록도 새 이름을 따라갑니다 */
+  if (type === "income" && Array.isArray(settings.livingIncomeCats) && settings.livingIncomeCats.indexOf(from) >= 0)
+    settings.livingIncomeCats = normalizeLivingIncomeCats(settings.livingIncomeCats.map(k => k === from ? v : k));
   /* 다른 카테고리 예산이 이 카테고리를 세고 있으면 새 이름으로 따라갑니다 */
   if (type === "expense" && Array.isArray(settings.extraBudgets))
     settings.extraBudgets = normalizeExtraBudgets(settings.extraBudgets.map(b => {
@@ -2873,6 +2885,8 @@ function removeCat(type, k){
   if (type === "expense" && k === settings.livingCat) settings.livingCat = "";
   if (type === "expense" && Array.isArray(settings.livingCats))
     settings.livingCats = settings.livingCats.filter(x => x !== k);
+  if (type === "income" && Array.isArray(settings.livingIncomeCats))
+    settings.livingIncomeCats = normalizeLivingIncomeCats(settings.livingIncomeCats).filter(x => x !== k);
   /* 다른 카테고리 예산에서도 이 카테고리를 뺍니다 (함께 세던 카테고리가 모두 없어지면 항목도 정리) */
   if (type === "expense" && Array.isArray(settings.extraBudgets))
     settings.extraBudgets = normalizeExtraBudgets(settings.extraBudgets.map(b => {
@@ -3134,6 +3148,41 @@ function livingCatsLabel(l){
   return list.map(k => `「${(catOf("expense", k).e || "•")} ${k}」`).join("·");
 }
 
+/* ---------- 생활비 예산에서 차감할 입금(정산) 카테고리 ----------
+   내가 먼저 결제하고 나중에 돌려받는 돈(정산)처럼, 같은 기간 생활비 카테고리 지출을
+   되돌려 주는 입금을 수입 카테고리 이름으로 골라 둡니다. 고른 목록은
+   settings.livingIncomeCats(배열)에 남고 시트 `설정` 탭의 living_income_cats(JSON)로
+   기기 사이에도 같이 갑니다(Apps Script 재배포 불필요). 기본은 빈 배열이라
+   아무것도 고르지 않으면 예전과 똑같이 계산합니다. */
+function normalizeLivingIncomeCats(src){
+  let arr = src;
+  if (typeof arr === "string"){
+    try{ arr = JSON.parse(arr); }catch(e){ arr = []; }
+  }
+  return (Array.isArray(arr) ? arr : [])
+    .map(k => String(k || "").trim()).filter(Boolean)
+    .filter((k, i, a) => a.indexOf(k) === i);
+}
+/* 개인 장부의 수입 카테고리 중 실제로 있고 잔액수정이 아닌 것만, 중복 없이 */
+function livingIncomeCatsOf(l){
+  const led = l || cur();
+  const cats = (led && led.cats && led.cats.income) || [];
+  const has = k => cats.some(c => c.k === k) && !isAdjustCat(k);
+  const list = normalizeLivingIncomeCats(settings.livingIncomeCats).filter(has);
+  return list.filter((k, i) => list.indexOf(k) === i);
+}
+/* 시트 `설정` 탭의 living_income_cats 값 읽기 — 키가 없거나 비었거나 깨졌으면 present:false */
+function parseLivingIncomeCatsSetting(st){
+  const raw = st ? st.living_income_cats : undefined;
+  if (raw === undefined || raw === null || raw === "") return { present: false, list: [] };
+  let arr = raw;
+  if (typeof arr === "string"){
+    try{ arr = JSON.parse(arr); }catch(e){ return { present: false, list: [] }; }
+  }
+  if (!Array.isArray(arr)) return { present: false, list: [] };
+  return { present: true, list: normalizeLivingIncomeCats(arr) };
+}
+
 /* ---------- 생활비 기간 (주별 · 월별) ----------
    · 주별 : 이번 주 월~일
    · 월별 : 매월 1일~말일 / 월급 기간 / 매월 N일~다음 달 N-1일 중 고른 기준
@@ -3203,12 +3252,22 @@ function budgetStateIn(start, end, budget, mode){
   /* 생활비 예산은 「생활비」 카테고리 지출만 봅니다.
      고정지출 · 생활비 외 지출 · 경조사 · 점심비 · 잔액수정은 여기에 넣지 않아요. */
   const livingKeys = livingCatsOf(p);
-  const spent = (p ? p.data : [])
+  const grossSpent = (p ? p.data : [])
     .filter(e => e.type === "expense" && e.d >= sk && e.d <= ek && !isAdjustCat(e.cat)
                  && (!livingKeys.length || livingKeys.indexOf(e.cat) >= 0))
     .reduce((s,e)=> s + e.amt, 0);
+  /* 정산(입금 차감) — 예산 설정에서 고른 수입 카테고리로 같은 기간에 들어온 입금만큼
+     사용액을 되돌립니다. 고른 카테고리가 없으면 refunded 는 0 이라 예전과 같은 숫자입니다. */
+  const incomeKeys = livingIncomeCatsOf(p);
+  const refunded = incomeKeys.length
+    ? (p ? p.data : [])
+      .filter(e => e.type === "income" && e.d >= sk && e.d <= ek && !isAdjustCat(e.cat)
+                   && incomeKeys.indexOf(e.cat) >= 0)
+      .reduce((s,e)=> s + e.amt, 0)
+    : 0;
+  const spent = Math.max(0, grossSpent - refunded);
   const left = budget - spent;
-  return { start, end, mode, spent, budget, left,
+  return { start, end, mode, spent, budget, left, grossSpent, refunded,
            pct: budget ? Math.round(spent / budget * 100) : 0, over: left < 0 };
 }
 
@@ -3495,6 +3554,13 @@ function renderLiving(){
   const fill = document.getElementById("liveFill");
   fill.style.width = Math.max(0, Math.min(100, s.pct)) + "%";
   fill.classList.toggle("over", s.over);
+  /* 정산(입금 차감)이 반영됐을 때만 작은 한 줄 — 없으면 예전 화면과 같습니다 */
+  const refundEl = document.getElementById("liveRefund");
+  if (refundEl){
+    const show = (s.refunded || 0) > 0;
+    refundEl.hidden = !show;
+    refundEl.textContent = show ? `정산 −${won(s.refunded)} 반영` : "";
+  }
   renderExtraBudgets();
 }
 
@@ -4056,21 +4122,29 @@ function trendCats(){
 }
 function trendSeries(){
   const type = trendType(), cat = state.trendCat;
-  /* 「생활비 전체」 막대는 생활비 카드와 같은 기준 — 생활비 카테고리 지출만 셀니다 */
+  /* 「생활비 전체」 막대는 생활비 카드와 같은 기준 — 생활비 카테고리 지출만 셉니다.
+     정산 입금(수입) 카테고리를 골라 두었으면 그 주의 그 입금도 빼서 카드와 같은 숫자를 봅니다. */
   const livingKeys = (type === "expense" && cur().living) ? livingCatsOf(cur()) : [];
+  const incomeKeys = (type === "expense" && !cat && cur().living) ? livingIncomeCatsOf(cur()) : [];
   const {mon} = weekRange(today);
   const out = [];
   for (let i = TREND_WEEKS - 1; i >= 0; i--){
     const m = addDays(mon, -7 * i), s = addDays(m, 6);
     const mk = iso(m), sk = iso(s);
-    let amt = 0, n = 0;
+    let amt = 0, n = 0, refund = 0;
     cur().data.forEach(e => {
-      if (e.type !== type || e.d < mk || e.d > sk) return;
-      if (type === "expense" && isAdjustCat(e.cat)) return;   // 생활비와 같은 기준
-      if (cat) { if (e.cat !== cat) return; }
-      else if (livingKeys.length && livingKeys.indexOf(e.cat) < 0) return;  // 전체 = 고른 카테고리만
-      amt += e.amt; n += 1;
+      if (e.d < mk || e.d > sk) return;
+      if (e.type === type){
+        if (type === "expense" && isAdjustCat(e.cat)) return;   // 생활비와 같은 기준
+        if (cat) { if (e.cat !== cat) return; }
+        else if (livingKeys.length && livingKeys.indexOf(e.cat) < 0) return;  // 전체 = 고른 카테고리만
+        amt += e.amt; n += 1;
+      } else if (incomeKeys.length && e.type === "income"
+                 && !isAdjustCat(e.cat) && incomeKeys.indexOf(e.cat) >= 0){
+        refund += e.amt;
+      }
     });
+    if (refund) amt = Math.max(0, amt - refund);
     out.push({ mon:m, sun:s, mk, sk, amt, n, now: i === 0 });
   }
   return out;
@@ -6530,7 +6604,7 @@ const BUDGET_PRESETS = {
   week: [100000, 150000, 200000, 250000, 300000],
   month: [400000, 500000, 600000, 700000, 800000, 1000000]
 };
-let budgetDraft = { mode:"week", type:"full", startDay:1, amt:{ week:0, month:0 }, cats:[] };
+let budgetDraft = { mode:"week", type:"full", startDay:1, amt:{ week:0, month:0 }, cats:[], incomeCats:[] };
 
 /* 고른 기간이 이번에 어느 날부터 어느 날까지인지 미리 보여 줍니다 */
 function renderBudgetPeriod(){
@@ -6558,6 +6632,7 @@ function renderBudgetModal(){
   document.getElementById("budgetInput").value = amt ? nf.format(amt) : "";
   /* 예산에 넣을 카테고리를 여러 개 고를 수 있습니다 (기본은 「생활비」 하나) */
   renderBudgetCats();
+  renderBudgetIncomeCats();
   const picked = budgetDraft.cats.filter(k => (cur().cats.expense || []).some(c => c.k === k));
   const basis = !cur().living ? ""
     : picked.length
@@ -6592,13 +6667,34 @@ function renderBudgetCats(){
     : "카테고리를 하나 이상 골라 주세요.";
 }
 
+/* 예산에서 차감할 입금(정산) 카테고리 — 수입 카테고리 칩을 눌러 여러 개를 켜고 끕니다 */
+function renderBudgetIncomeCats(){
+  const box = document.getElementById("budgetIncomeCats");
+  if (!box) return;
+  const live = !!cur().living;
+  const block = document.getElementById("budgetIncomeCatsBlock");
+  if (block) block.hidden = !live;
+  if (!live) return;
+  const list = (cur().cats.income || []).filter(c => !isAdjustCat(c.k));
+  const picked = Array.isArray(budgetDraft.incomeCats) ? budgetDraft.incomeCats : [];
+  box.innerHTML = list.map(c => {
+    const on = picked.indexOf(c.k) >= 0;
+    return `<button class="chip ${on ? "on" : ""}" data-bicat="${esc(c.k)}" aria-pressed="${on}">${esc(c.e || "•")} ${esc(c.k)}</button>`;
+  }).join("") || `<div class="cmEmpty">수입 카테고리가 없어요.</div>`;
+  const note = document.getElementById("budgetIncomeCatsNote");
+  if (note) note.textContent = picked.length
+    ? `${picked.length}개 카테고리로 들어온 입금은 같은 기간 생활비 사용액에서 자동으로 빠집니다.`
+    : "고른 카테고리로 들어온 입금은 같은 기간 생활비 사용액에서 자동으로 빠집니다.";
+}
+
 function openBudgetModal(){
   budgetDraft = {
     mode: settings.budgetMode === "month" ? "month" : "week",
     type: settings.monthType || "full",
     startDay: Math.min(28, Math.max(1, Number(settings.monthStartDay) || 1)),
     amt: { week: Number(settings.weekBudget) || 0, month: Number(settings.monthBudget) || 0 },
-    cats: livingCatsOf(cur()).slice()
+    cats: livingCatsOf(cur()).slice(),
+    incomeCats: livingIncomeCatsOf(cur()).slice()
   };
   xbDraft = null; xbDelArmed = null;
   renderBudgetModal();
@@ -6665,12 +6761,17 @@ document.getElementById("budgetSave").addEventListener("click", () => {
   const cats = budgetDraft.cats.filter(k => (cur().cats.expense || []).some(c => c.k === k));
   settings.livingCats = cats.slice();
   settings.livingCat = cats[0] || "";
+  /* 정산 입금(수입) 카테고리 — 지금 있는 수입 카테고리(잔액수정 제외)만 남깁니다 */
+  const incomeCats = (budgetDraft.incomeCats || [])
+    .filter(k => (cur().cats.income || []).some(c => c.k === k) && !isAdjustCat(k));
+  settings.livingIncomeCats = normalizeLivingIncomeCats(incomeCats);
   saveAll();
   closeBudgetModal();
   renderLiving();
   const when = budgetDraft.mode === "month" ? "이번 달" : "이번 주";
   const label = cats.length ? ` · ${cats.join("·")} 기준` : " · 전체 지출 기준";
-  showToast(`${when} 생활비 예산 ${won(v)}로 바꿨어요${label}`);
+  const refundLabel = incomeCats.length ? ` · 정산 ${incomeCats.join("·")} 차감` : "";
+  showToast(`${when} 생활비 예산 ${won(v)}로 바꿨어요${label}${refundLabel}`);
 });
 
 document.getElementById("budgetCats").addEventListener("click", ev => {
@@ -6688,6 +6789,17 @@ document.getElementById("budgetCats").addEventListener("click", ev => {
   } else {
     budgetDraft.cats.push(k);
   }
+  renderBudgetModal();
+});
+
+document.getElementById("budgetIncomeCats").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-bicat]");
+  if (!b) return;
+  const k = b.dataset.bicat;
+  if (!Array.isArray(budgetDraft.incomeCats)) budgetDraft.incomeCats = [];
+  const i = budgetDraft.incomeCats.indexOf(k);
+  if (i >= 0) budgetDraft.incomeCats.splice(i, 1);
+  else budgetDraft.incomeCats.push(k);
   renderBudgetModal();
 });
 
@@ -8325,12 +8437,11 @@ const Overlay = (function(){
      새로고침하거나 다시 열면 또 뜨지 않습니다.
    · 창은 다른 모달과 같은 Overlay 에 올려, 안드로이드 뒤로가기로도 닫힙니다.
    ========================================================= */
-const APP_VERSION = "2026-12-30.2";
+const APP_VERSION = "2026-12-31.1";
 const APP_CHANGELOG = [
-  "카드 즉시결제 창에서 「즉시결제로 기록」 버튼이 항상 화면 맨 아래에 고정돼 바로 보여요",
-  "이용 건별 결제 목록이 길어도 버튼을 찾아 스크롤하지 않아도 돼요",
-  "새로고침을 누르면 캐시를 우회해 최신 버전으로 새로 열어요",
-  "옛 버전 화면이 섞여 결제분 분리·통합이 오가던 현상을 줄였어요",
+  "생활비 예산 설정(⚙)에서 「예산에서 차감할 입금(정산) 카테고리」를 골라 켤 수 있어요",
+  "고른 카테고리로 들어온 입금은 같은 기간 생활비 사용액에서 자동으로 빠져요",
+  "정산이 반영되면 생활비 카드에 「정산 −○원 반영」이 작게 보여요",
 ];
 const SEEN_VERSION_KEY = "budget_seen_version";
 
@@ -8368,8 +8479,9 @@ const LEGACY_DATA_KEY = "budget-app:v1";
 const LEGACY_SET_KEY = "budget-app:settings:v2";
 let settings = { weekBudget: 150000, payday: 25, cardMeta: {}, cardSettled: {},
                  budgetMode: "week", monthBudget: 600000, monthType: "full", monthStartDay: 1,
-                 livingCat: LIVING_CAT, livingCats: [], extraBudgets: [] };
+                 livingCat: LIVING_CAT, livingCats: [], livingIncomeCats: [], extraBudgets: [] };
                  /* livingCat: 예전 이름 하나짜리 값(호환용) · livingCats: 예산에 넣는 카테고리 목록
+                    livingIncomeCats: 예산 사용액에서 차감할 입금(정산) 수입 카테고리 목록
                     extraBudgets: 생활비와 따로 세는 다른 카테고리 예산 목록
                     cardSettled: 카드 이용 건별·결제분별 즉시결제 정산 기록 */
 /* model 6 — 시트에서 예전 cat_config 가 내려와도 새 기본 수입 카테고리를
@@ -8386,6 +8498,7 @@ function persistLocal(){
       monthType: settings.monthType, monthStartDay: settings.monthStartDay,
       livingCat: settings.livingCat,
       livingCats: Array.isArray(settings.livingCats) ? settings.livingCats : [],
+      livingIncomeCats: normalizeLivingIncomeCats(settings.livingIncomeCats),
       extraBudgets: normalizeExtraBudgets(settings.extraBudgets),
       ledgers: LEDGERS
     }));
@@ -8484,6 +8597,7 @@ function loadAll(){
         if (typeof s.livingCat === "string") settings.livingCat = s.livingCat.trim();
         settings.livingCats = Array.isArray(s.livingCats)
           ? s.livingCats.map(k => String(k || "").trim()).filter(Boolean) : [];
+        settings.livingIncomeCats = normalizeLivingIncomeCats(s.livingIncomeCats);
         settings.extraBudgets = normalizeExtraBudgets(s.extraBudgets);
         if (s.active && LEDGERS.some(l => l.id === s.active)) state.ledger = s.active;
         /* v4 이전 저장값은 자산 목록만 새 6구분 기본값으로 바꿔 줍니다 (내역은 그대로) */
@@ -8776,6 +8890,8 @@ function sheetSettings(localIds, link){
     /* 생활비 예산이 세는 카테고리 (기본 「생활비」) — 예전 단일 값과 목록을 함께 보냅니다 */
     living_cat: String(settings.livingCat || LIVING_CAT),
     living_cats: JSON.stringify(Array.isArray(settings.livingCats) ? settings.livingCats : []),
+    /* 생활비 예산에서 차감할 입금(정산) 수입 카테고리 목록(JSON) */
+    living_income_cats: JSON.stringify(normalizeLivingIncomeCats(settings.livingIncomeCats)),
     /* 다른 카테고리 예산 목록(JSON) — 시트 설정 탭에 칸 하나로 오갑니다 */
     extra_budgets: JSON.stringify(normalizeExtraBudgets(settings.extraBudgets)),
     /* 카테고리 전체 구성(이름·아이콘·색·세부) — 시트 '설정' 탭에 JSON 한 칸으로 저장 */
@@ -9009,6 +9125,10 @@ function applyRemote(remote, opts){
       settings.livingCats = arr.map(k => String(k || "").trim()).filter(Boolean)
         .filter((k, i, a) => a.indexOf(k) === i);
   }
+  /* 정산 입금(수입) 카테고리 — 시트에 이 칸이 없거나 비어 있거나 깨졌으면 이 기기 값을 그대로 두고,
+     값이 있으면("[]" 처럼 모두 지운 경우 포함) 그대로 반영합니다. */
+  const parsedLic = parseLivingIncomeCatsSetting(st);
+  if (parsedLic.present) settings.livingIncomeCats = parsedLic.list;
   /* 다른 카테고리 예산 — 시트에 이 칸이 없거나 비어 있으면 이 기기 값을 그대로 두고,
      값이 있으면("[]" 처럼 모두 지운 경우 포함) 그대로 반영합니다. */
   const parsedXb = parseExtraBudgetsSetting(st);
@@ -9394,6 +9514,7 @@ function rememberSyncBase(t, rows, opts){
     /* 다른 카테고리 예산도 마지막으로 시트와 맞춘 모습을 남깁니다 —
        이 기기에서 바꿨는지(다른 기기 값을 덮어쓰지 않게) 가리는 기준입니다. */
     extraBudgets: sigOf(normalizeExtraBudgets(settings.extraBudgets)),
+    livingIncomeCats: sigOf(normalizeLivingIncomeCats(settings.livingIncomeCats)),
     cardSettled: sigOf(normalizeCardSettled(settings.cardSettled)),
     at: new Date().toISOString()
   };
@@ -9577,6 +9698,26 @@ async function pushBaseMerged(t, manual){
     xbDirty = localXb.length > 0 && xbBase !== localXbSig;
   }
   payload.settings.extra_budgets = JSON.stringify(normalizeExtraBudgets(finalXb));
+  /* 정산 입금(수입) 카테고리 — 다른 카테고리 예산과 같은 방식으로 시트 최신과 이 기기의 변경을 맞춥니다.
+     · 이 기기에서 바꿨으면(base 와 다르면) 이 기기 값
+     · 바꾼 게 없으면 시트 값(있을 때) — 다른 기기에서 바꾼 값을 그대로 받아들입니다
+     · 시트에 아직 이 칸이 없으면 이 기기 값을 올립니다 */
+  const licBase = (SYNC.base && SYNC.base[t.key]) ? SYNC.base[t.key].livingIncomeCats : undefined;
+  const localLic = normalizeLivingIncomeCats(settings.livingIncomeCats);
+  const remoteLic = parseLivingIncomeCatsSetting(data.settings);
+  const localLicSig = sigOf(localLic);
+  const localLicChanged = licBase !== undefined && licBase !== localLicSig;
+  let finalLic, licDirty = false;
+  if (localLicChanged){
+    finalLic = localLic;
+    licDirty = !remoteLic.present || sigOf(remoteLic.list) !== localLicSig;
+  } else if (remoteLic.present){
+    finalLic = remoteLic.list;
+  } else {
+    finalLic = localLic;
+    licDirty = localLic.length > 0 && licBase !== localLicSig;
+  }
+  payload.settings.living_income_cats = JSON.stringify(normalizeLivingIncomeCats(finalLic));
   /* 카드 즉시결제 정산 기록 — 행처럼 시트 최신과 이 기기의 변경을 합칩니다(연결 기록은 합집합).
      이 기기에서 바꾸지 않았어도 시트의 기록과 이 기기 기록을 합쳐 올려,
      정산 연결이 어느 기기·옛 화면 때문에 사라지는 일이 없게 합니다. */
@@ -9601,7 +9742,7 @@ async function pushBaseMerged(t, manual){
                || !sameRowSet(merged.entries, remoteE, entryRowSig);
   let saved = false;
   const sigChanged = SYNC.sigs[t.key] !== undefined && sigNow !== SYNC.sigs[t.key];
-  if (changed || cardMetaPendingOf(t.ids).any || sigChanged || xbDirty || csDirty){
+  if (changed || cardMetaPendingOf(t.ids).any || sigChanged || xbDirty || licDirty || csDirty){
     const r = await syncApi("save", payload, t);
     rememberPushedCardMeta(t, metaRows);
     SYNC.lastAt = r.savedAt || new Date().toISOString();
